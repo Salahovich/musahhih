@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arabic Proof v2 — Official Arabic Orthography Laws + Complete Quran Autocomplete</title>
+  <style>
+    @font-face {
+      font-family: "Arabic Proof";
+      src: url("../dist/ArabicProof.woff2") format("woff2"),
+           url("../dist/ArabicProof.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-palette-values --pal-default  { font-family: "Arabic Proof"; base-palette: 0; }
+    @font-palette-values --pal-emerald  { font-family: "Arabic Proof"; base-palette: 1; }
+    @font-palette-values --pal-contrast { font-family: "Arabic Proof"; base-palette: 2; }
+    @font-palette-values --pal-custom   { font-family: "Arabic Proof"; override-colors: 0 #f43f5e, 1 #38bdf8, 2 #4ade8088; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem;
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.7;
+    }
+    .wrap { max-width: 940px; margin: 0 auto; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.7rem; }
+    .subtitle { margin: 0 0 1.2rem; color: #8b949e; font-size: 0.95rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: #1f2937;
+      border: 1px solid #30363d;
+      color: #79c0ff;
+      font-size: 0.78rem;
+      font-family: ui-monospace, monospace;
+      margin-inline-start: 0.35rem;
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+    .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-inline-end: 0.4rem; vertical-align: middle; }
+    .dot-err   { background: #E5484D; }
+    .dot-warn  { background: #F59E0B; }
+    .dot-ghost { background: #94A3B8; opacity: 0.65; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1.25rem;
+      padding: 0.85rem 1rem;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      align-items: center;
+      font-size: 0.88rem;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+    }
+    .controls label:has(input:checked) { border-color: #58a6ff; background: #13233a; }
+    .sep { width: 1px; height: 1.4rem; background: #30363d; margin: 0 0.2rem; }
+
+    .proof-text {
+      font-family: "Arabic Proof", sans-serif;
+      font-palette: --pal-default;
+      --calt: 1;
+      --liga: 1;
+      font-feature-settings: "calt" var(--calt), "liga" var(--liga);
+    }
+    body:has(#pal-emerald:checked) .proof-text  { font-palette: --pal-emerald; }
+    body:has(#pal-contrast:checked) .proof-text { font-palette: --pal-contrast; }
+    body:has(#pal-custom:checked) .proof-text   { font-palette: --pal-custom; }
+    body:has(#off-calt:checked) .proof-text     { --calt: 0; }
+    body:has(#off-liga:checked) .proof-text     { --liga: 0; }
+
+    .section-title { margin: 1.35rem 0 0.45rem; font-size: 1.05rem; color: #c9d1d9; }
+    .hint { margin: 0 0 0.6rem; font-size: 0.87rem; color: #8b949e; }
+
+    textarea.proof-text {
+      width: 100%;
+      min-height: 215px;
+      padding: 1.25rem;
+      border-radius: 12px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #f0f6fc;
+      font-size: 1.65rem;
+      line-height: 2.25;
+      resize: vertical;
+      outline: none;
+    }
+    textarea.proof-text:focus { border-color: #58a6ff; }
+    textarea.quran-box { min-height: 195px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 1rem 1.25rem; }
+    .card h2 { margin: 0 0 0.55rem; font-size: 0.92rem; color: #8b949e; }
+    .sample { font-size: 1.42rem; line-height: 2.2; margin: 0.25rem 0; white-space: pre-wrap; }
+    code { direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, monospace; font-size: 0.84em; color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Arabic Proof v2 <span class="badge">11 Official Laws</span> <span class="badge">Full 114-Surah Quran</span> <span class="badge">0 KB JS</span></h1>
+    <p class="subtitle">
+      قواعد الإملاء العربي القياسية (مجمع اللغة العربية وعبد السلام هارون — بدون قوائم كلمات عشوائية) + إكمال تلقائي للقرآن الكريم كاملاً (6,236 آية، حتى 5 كلمات بالتشكيل) داخل ملف خط واحد بصفر جافاسكربت.
+    </p>
+
+    <div class="legend">
+      <span><i class="dot dot-err"></i><strong>أحمر:</strong> القواعد الإملائية القياسية (الهمزات، التنوين، التاء المربوطة، الألف اللينة، الثلاث لامات، همزة الوصل)</span>
+      <span><i class="dot dot-warn"></i><strong>كهرماني:</strong> قواعد المسافات والترقيم وحروف الوصل (و، ف، ب، ك، ل)</span>
+      <span><i class="dot dot-ghost"></i><strong>شفاف:</strong> إكمال قرآني من المصحف كاملاً بالتشكيل</span>
+    </div>
+
+    <div class="controls">
+      <span>الألوان:</span>
+      <label><input type="radio" name="pal" id="pal-default" checked /> افتراضي</label>
+      <label><input type="radio" name="pal" id="pal-emerald" /> قرآن أخضر</label>
+      <label><input type="radio" name="pal" id="pal-contrast" /> تباين عالٍ</label>
+      <label><input type="radio" name="pal" id="pal-custom" /> CSS مخصّص</label>
+      <span class="sep"></span>
+      <label><input type="checkbox" id="off-calt" /> إيقاف التدقيق (<code>calt: 0</code>)</label>
+      <label><input type="checkbox" id="off-liga" /> إيقاف إكمال القرآن (<code>liga: 0</code>)</label>
+    </div>
+
+    <div class="section-title">1) ساحة القواعد الإملائية القياسية (جرّب أي كلمة تخالف القواعد العامة)</div>
+    <textarea class="proof-text" spellcheck="false" aria-label="ساحة القواعد الإملائية">ذهبت إلى مدرسةنا فى العربىة مساءاً و كتبت عن ما تعلمت ف قرأت دنيى القضايى.
+لا أعرف شيءاً عن هدوئ المكان أو خطأاً فى الإستخدام، و لا أجد ضوئ أو كوب مليئ ؟
+جرب أقوى الحركات: فِأَةٌ، سُأِلَ، مُأْمِنٌ، مَسْأُولٌ — وثلاث لامات: للليل، لللغة — وحروف الجر: ب القلم، ك الشمس، ل العلم.
+حالات سليمة 100%: مدرستنا، مساءً، سماءان، شيئاً، جزءاً، يحيى، فِئَةٌ، سُئِلَ، إنتاج، إسترليني، إمتاع، دار الإفتاء، إنقاذ.</textarea>
+
+    <div class="section-title">2) ساحة إكمال القرآن الكريم كاملاً (114 سورة — 6,236 آية، حتى 5 كلمات بالتشكيل)</div>
+    <p class="hint">
+      جرّب أي سورة في المصحف — الفاتحة، البقرة، يوسف، الكهف، يس، الرحمن، الملك، القدر، الإخلاص — اكتب كلمة أو كلمتين + مسافة!
+    </p>
+    <textarea class="proof-text quran-box" spellcheck="false" aria-label="ساحة إكمال القرآن">بسم 
+بسم الله الرحمن 
+صراط الذين 
+الحي القيوم 
+تبارك الذي بيده 
+سلام هي حتى 
+قل هو الله </textarea>
+
+    <div class="grid">
+      <div class="card">
+        <h2>قواعد عامة (تلتقط كلمات لا نهائية)</h2>
+        <p class="sample proof-text">مدرسةنا، شجرةاً، مستشفىنا، العربىة</p>
+        <p class="sample proof-text">مساءاً، خطأاً، شيءاً، عبءاً، دنيى</p>
+        <p class="sample proof-text">مليئ، ضوئ، سمائ، سإل، للليل، إضطرار</p>
+      </div>
+      <div class="card">
+        <h2>حروف الوصل والترقيم (كهرماني)</h2>
+        <p class="sample proof-text">و كتب، ف ذهب، ب القلم، ك الشمس، ل العلم</p>
+        <p class="sample proof-text">مرحبا ؟ مرحبا،كيف حالك? أحمد,علي</p>
+        <p class="sample proof-text">كتب  الدرس، ماشاء الله، ياأيها</p>
+      </div>
+      <div class="card">
+        <h2>أقوى الحركات والاستثناءات السليمة</h2>
+        <p class="sample proof-text">خطأ: فِأَةٌ، سُأِلَ، مُأْمِنٌ، مَسْأُولٌ</p>
+        <p class="sample proof-text">صواب: فِئَةٌ، سُئِلَ، مُؤْمِنٌ، مَسْؤُولٌ</p>
+        <p class="sample proof-text">صواب: يحيى، سماءان، جزءاً، إنتاج، إنقاذ</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

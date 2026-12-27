@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "name": "Arabic Proof",
+    "version": "2.0.0",
+    "baseFont": "fonts/IBMPlexSansArabic-Regular.ttf",
+    "sources": [
+      "مجمع اللغة العربية بالقاهرة ودمشق — قواعد الإملاء القياسية",
+      "عبد السلام هارون — قواعد الإملاء",
+      "Tanzil quran-simple (complete 114 surahs / 6,236 ayat)"
+    ]
+  },
+  "generalized_laws": {
+    "ta_marbuta_mid_word": true,
+    "alif_maqsura_mid_word": true,
+    "alif_layyinah_after_ya": {
+      "enabled": true,
+      "exceptions": ["يحيى", "ويحيى", "ليحيى", "بيحيى", "محيى"]
+    },
+    "tanween_forbidden_alif": true,
+    "tanween_connectable_hamza": true,
+    "terminal_hamza_after_long_vowel": true,
+    "vowelized_medial_hamza_strength": true,
+    "hamza_below_mid_word": true,
+    "three_consecutive_lams": true,
+    "proclitics_no_space": ["و", "ف", "ب", "ك", "ل"],
+    "punctuation_and_spacing": true
+  },
+  "hamza_wasl_prefixes": [
+    {
+      "wrong": "إست",
+      "note": "السداسي (استفعل ومصدره)",
+      "exceptions": [
+        "إسترليني", "الإسترليني",
+        "إستونيا",
+        "إستوديو", "الإستوديو",
+        "إستبرق", "الإستبرق",
+        "إستراتيجية", "الإستراتيجية",
+        "إستراتيجي", "الإستراتيجي",
+        "إستاد", "الإستاد"
+      ]
+    },
+    {"wrong": "إخت", "note": "الخماسي (افتعل — اختـ)", "exceptions": []},
+    {"wrong": "إقت", "note": "الخماسي (اقتـ)", "exceptions": []},
+    {"wrong": "إكت", "note": "الخماسي (اكتـ)", "exceptions": []},
+    {"wrong": "إحت", "note": "الخماسي (احتـ)", "exceptions": []},
+    {"wrong": "إعت", "note": "الخماسي (اعتـ)", "exceptions": []},
+    {"wrong": "إرت", "note": "الخماسي (ارتـ)", "exceptions": []},
+    {"wrong": "إلت", "note": "الخماسي (التـ)", "exceptions": []},
+    {"wrong": "إشت", "note": "الخماسي (اشتـ)", "exceptions": []},
+    {"wrong": "إضط", "note": "الخماسي (اضطـ)", "exceptions": []},
+    {"wrong": "إصط", "note": "الخماسي (اصطـ)", "exceptions": []},
+    {"wrong": "إزد", "note": "الخماسي (ازدـ)", "exceptions": []},
+    {"wrong": "إند", "note": "الخماسي (اندـ)", "exceptions": []},
+    {"wrong": "إنح", "note": "الخماسي (انحـ)", "exceptions": []},
+    {"wrong": "إمت", "note": "الخماسي (امتـ)", "exceptions": ["إمتاع", "الإمتاع"]},
+    {"wrong": "إفت", "note": "الخماسي (افتـ)", "exceptions": ["إفتاء", "الإفتاء"]},
+    {"wrong": "إنق", "note": "الخماسي (انقـ)", "exceptions": ["إنقاذ", "الإنقاذ"]},
+    {"wrong": "إنف", "note": "الخماسي (انفـ)", "exceptions": ["إنفاق", "الإنفاق", "إنفاذ", "الإنفاذ"]},
+    {"wrong": "إنع", "note": "الخماسي (انعـ)", "exceptions": ["إنعاش", "الإنعاش", "إنعام", "الإنعام"]},
+    {"wrong": "إنك", "note": "الخماسي (انكـ)", "exceptions": ["إنكار", "الإنكار"]},
+    {"wrong": "إنض", "note": "الخماسي (انضـ)", "exceptions": ["إنضاج", "الإنضاج"]},
+    {"wrong": "إنط", "note": "الخماسي (انطـ)", "exceptions": ["إنطاق", "الإنطاق"]}
+  ],
+  "official_closed_sets": {
+    "ten_hamza_wasl_nouns": [
+      "إسم", "إبن", "إبنة", "إمرأة", "إمرؤ", "إثنان", "إثنين", "إثنتان", "إثنتين"
+    ],
+    "omitted_alif_words": [
+      "هاذا", "وهاذا", "هاذه", "وهاذه", "هاؤلاء", "هاكذا",
+      "ذالك", "وذالك", "كذالك", "لاكن", "ولاكن", "لاكنه", "لاكنها",
+      "اللة", "انشاء الله", "إنشاء الله", "ان شاء الله", "انشاالله"
+    ],
+    "preposition_particle_merges": [
+      "عن ما", "من ما", "في ما", "عن من", "لأن لا", "بما ان"
+    ],
+    "joined_spacing_phrases": [
+      "ماشاء الله", "ياأيها", "ياأخي"
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+@font-face { font-family: "Page"; src: url("fonts/IBMPlexSansArabic-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Page"; src: url("fonts/IBMPlexSansArabic-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+/* The smart fonts. A browser downloads one only when text on the page uses it. */
+@font-face { font-family: "Smart 1"; src: url("fonts/musahhih.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Smart 2"; src: url("fonts/arabic-2.woff2") format("woff2"); }
+@font-face { font-family: "Smart 3"; src: url("fonts/arabic-3.woff2") format("woff2"); }
+@font-face { font-family: "Smart 4"; src: url("fonts/arabic-4.woff2") format("woff2"); }
+@font-face { font-family: "Smart 5"; src: url("fonts/arabic-5.woff2") format("woff2"); }
+@font-face { font-family: "Smart 6"; src: url("fonts/arabic-6.woff2") format("woff2"); }
+@font-face { font-family: "Smart 7"; src: url("fonts/arabic-7.woff2") format("woff2"); }
+@font-face { font-family: "Smart 8"; src: url("fonts/arabic-8.woff2") format("woff2"); }
+@font-face { font-family: "Smart 9"; src: url("fonts/arabic-9.woff2") format("woff2"); }
+@font-face { font-family: "Smart 10"; src: url("fonts/arabic-10.woff2") format("woff2"); }
+@font-face { font-family: "Smart 11"; src: url("fonts/arabic-11.woff2") format("woff2"); }
+@font-face { font-family: "Smart Quran"; src: url("fonts/musahhih-quran.woff2") format("woff2"); }
+@font-face { font-family: "Smart Hadith"; src: url("fonts/musahhih-hadith.woff2") format("woff2"); }
+
+/* Only the word on the button of each font */
+@font-face { font-family: "Tile 1"; src: url("fonts/tile-1.woff2") format("woff2"); }
+@font-face { font-family: "Tile 2"; src: url("fonts/tile-2.woff2") format("woff2"); }
+@font-face { font-family: "Tile 3"; src: url("fonts/tile-3.woff2") format("woff2"); }
+@font-face { font-family: "Tile 4"; src: url("fonts/tile-4.woff2") format("woff2"); }
+@font-face { font-family: "Tile 5"; src: url("fonts/tile-5.woff2") format("woff2"); }
+@font-face { font-family: "Tile 6"; src: url("fonts/tile-6.woff2") format("woff2"); }
+@font-face { font-family: "Tile 7"; src: url("fonts/tile-7.woff2") format("woff2"); }
+@font-face { font-family: "Tile 8"; src: url("fonts/tile-8.woff2") format("woff2"); }
+@font-face { font-family: "Tile 9"; src: url("fonts/tile-9.woff2") format("woff2"); }
+@font-face { font-family: "Tile 10"; src: url("fonts/tile-10.woff2") format("woff2"); }
+@font-face { font-family: "Tile 11"; src: url("fonts/tile-11.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f5f6f8, #14171c);
+  --sheet: light-dark(#ffffff, #1c2128);
+  --ink: light-dark(#14171c, #eef0f3);
+  --soft: light-dark(#5a6270, #a3abb8);
+  --rule: light-dark(#d9dde3, #333943);
+  --spelling: #e5484d;
+  --spacing: #f59e0b;
+  --grammar: #3b82f6;
+  --tashkeel: #8b5cf6;
+  --book: #db2777;
+  --smart: "Smart 1";
+  --edge: clamp(20px, 5vw, 80px);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.125rem/1.8 "Page", system-ui, sans-serif; }
+
+/* The page is written twice; the language of <html> decides which one is seen */
+html[lang="ar"] [data-in="en"], html[lang="en"] [data-in="ar"] { display: none; }
+
+a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: .3em; }
+:focus-visible { outline: 3px solid var(--grammar); outline-offset: 3px; border-radius: 2px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+header { display: flex; justify-content: space-between; align-items: center; padding: 18px var(--edge); }
+.mark { font-weight: 700; font-size: 1.7rem; line-height: 1.6; text-decoration: none; }
+.code { margin-inline: auto 28px; color: var(--soft); }
+.code:hover { color: var(--ink); }
+.language { padding: 6px 4px; color: var(--soft); }
+.language:hover { color: var(--ink); }
+
+main > section { padding: clamp(56px, 9vw, 120px) var(--edge) 0; }
+h1, h2, h3 { font-weight: 700; line-height: 1.4; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.6rem, 3.2vw, 2.6rem); }
+h2 { font-size: clamp(1.9rem, 4.4vw, 3.4rem); }
+h3 { font-size: 1.4rem; }
+p { margin: 10px 0 0; max-width: 58ch; }
+.quiet { color: var(--soft); }
+
+/* Everything typed by the visitor */
+.write {
+  display: block; width: 100%; margin: 0; padding: 0 0 .3em; resize: none; overflow: hidden; border: 0; border-radius: 0;
+  background: none; color: var(--ink); caret-color: var(--ink); direction: rtl; field-sizing: content;
+}
+.write:focus { outline: 0; animation: refresh 1s infinite; }
+/* While you type, Chrome and Edge give the font only the last few words. Switching a feature
+   that no font has makes them show it the whole text again. */
+@keyframes refresh { from, 49% { font-feature-settings: "refr" 0; } 50%, to { font-feature-settings: "refr" 1; } }
+
+main > .hero { padding: clamp(8px, 2vw, 24px) 0 0; }
+.intro { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 8px clamp(32px, 6vw, 96px); align-items: end; padding: 0 var(--edge) clamp(24px, 3vw, 40px); }
+.intro p { margin: 0; color: var(--soft); }
+
+/* The place to try things */
+.sheet { background: var(--sheet); padding: clamp(12px, 2vw, 28px) var(--edge) 28px; }
+.sheet .write { padding-inline: .08em; --size: calc(clamp(2.7rem, 10.2vw, 10.5rem) * var(--zoom, 1)); font: 400 max(1.35rem, var(--size))/1.75 var(--smart), "Page", sans-serif; min-height: 1.8em; }
+.write::placeholder { color: var(--rule); }
+/* The rules live in this feature of the font */
+.plain .write, .plain .wall { font-feature-settings: "calt" 0; animation: none; }
+
+.faces { border: 0; margin: 20px 0 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); }
+.faces legend { position: absolute; clip-path: inset(50%); }
+.faces label { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px 4px 12px; cursor: pointer; text-align: center; border-top: 4px solid var(--rule); }
+.faces .word { font-size: 2rem; line-height: 2; }
+.faces .name { font-size: .88rem; line-height: 1.35; color: var(--soft); }
+.faces label:hover { border-color: var(--soft); }
+.faces label:has(:checked) { border-color: var(--ink); }
+.faces label:has(:checked) .name { color: var(--ink); font-weight: 700; }
+.faces label:has(:focus-visible) { outline: 3px solid var(--grammar); outline-offset: -3px; }
+.faces input { position: absolute; opacity: 0; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 32px; margin-top: 22px; }
+.tool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+input[type="range"] { width: 130px; height: 32px; accent-color: var(--ink); cursor: pointer; }
+.press { padding: 6px 16px; border: 1px solid var(--soft); }
+.press:hover, .press[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+.kinds { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0; padding: 0; list-style: none; }
+.kinds button { padding: 4px 0 0; }
+.kinds button::after { content: ""; display: block; height: 5px; margin-top: 2px; background: var(--c); transition: height .18s, margin .18s; }
+.kinds button:hover::after, .kinds [aria-pressed="true"]::after { height: 10px; margin-top: -3px; }
+
+.wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 6vw, 96px); margin-top: 24px; }
+.wall button { display: block; text-align: start; padding: 14px 0 6px; border-top: 1px solid var(--rule); }
+.wall button:hover, .wall [aria-pressed="true"] { border-color: var(--ink); }
+.wall .name { display: block; color: var(--soft); font-size: 1rem; line-height: 1.4; }
+.wall [aria-pressed="true"] .name { color: var(--ink); font-weight: 700; }
+.wall .line { display: block; direction: rtl; min-height: 2em; font-size: clamp(1.5rem, 3.1vw, 2.9rem); line-height: 2; overflow-wrap: anywhere; }
+
+.bench { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 28px clamp(32px, 6vw, 96px); margin-top: 32px; align-items: start; }
+.fix .write { background: var(--sheet); padding: .1em .35em .3em; font: 400 clamp(2.1rem, 5vw, 4.6rem)/1.9 var(--smart), "Page", sans-serif; }
+.why { min-height: 3.6em; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; }
+.rules button { text-align: start; line-height: 1.5; padding: 4px 0; text-decoration: underline 3px var(--c); text-underline-offset: .45em; }
+.rules button:hover, .rules [aria-current="true"] { text-decoration-thickness: 6px; }
+.rules [aria-current="true"] { font-weight: 700; }
+/* A solved rule loses its line too */
+.rules .solved { text-decoration-color: transparent; }
+.rules .solved::after { content: " ✓"; }
+
+.book { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 12px clamp(32px, 6vw, 96px); align-items: start; }
+.book + .book { margin-top: clamp(48px, 7vw, 88px); }
+.book .write { font-size: clamp(1.8rem, 3.9vw, 3.6rem); line-height: 2; }
+.book .more { margin-top: 18px; }
+.quran .write.on { font-family: "Smart Quran", serif; }
+.hadith .write.on { font-family: "Smart Hadith", serif; }
+.books > h2 { margin-bottom: 40px; }
+
+ol { list-style: none; counter-reset: step; margin: 36px 0 0; padding: 0; display: grid; gap: 34px; }
+ol > li { counter-increment: step; display: grid; grid-template-columns: 2.4em minmax(0, 1fr); }
+ol > li::before { content: counter(step); font-weight: 700; font-size: 1.4rem; line-height: 1.4; }
+pre { direction: ltr; text-align: left; margin: 12px 0 0; padding: 14px 18px; overflow-x: auto; font: 400 1rem/1.7 Consolas, Menlo, monospace; background: light-dark(#e9ecf1, #1e232b); }
+
+.get { display: flex; flex-wrap: wrap; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
+.get a { display: block; padding: 12px 22px; background: var(--ink); color: var(--paper); text-decoration: none; }
+.get a:hover { background: light-dark(#333943, #ffffff); }
+.get small { display: block; font-size: .88rem; line-height: 1.5; opacity: .8; }
+
+.facts { margin: 30px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px clamp(32px, 6vw, 96px); }
+.facts p { margin-top: 4px; }
+
+footer { margin-top: clamp(72px, 10vw, 130px); padding: 34px var(--edge) 60px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 1rem; }
+footer p { max-width: 88ch; }
+
+@media (max-width: 1000px) {
+  /* One row that scrolls sideways */
+  .faces { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 104px; overflow-x: auto; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+}
+@media (max-width: 760px) {
+  .intro, .book, .facts, .bench, .wall { grid-template-columns: minmax(0, 1fr); }
+  .sheet .write { --size: calc(15vw * var(--zoom, 1)); line-height: 1.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .kinds button::after { transition: none; }
+}

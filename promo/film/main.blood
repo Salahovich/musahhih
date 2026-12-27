@@ -1,0 +1,421 @@
+/// Musahhih. A line finds the mistake, fills the screen with its name, and lands on the next one.
+/// 84 beats at 126 BPM = 40 s. Runs as 16:9 and, with --size 1080x1920, as 9:16.
+/// Every line under a sentence is where the real converted font draws it (data.blood).
+namespace bloodshot.musahhih
+
+priv const PAPER: ui.Color = ui.Color.srgb(245u8, 246u8, 248u8, 1.0)
+priv const INK: ui.Color = ui.Color.srgb(20u8, 23u8, 28u8, 1.0)
+priv const SOFT: ui.Color = ui.Color.srgb(94u8, 102u8, 114u8, 1.0)
+priv const WHITE: ui.Color = ui.Color.srgb(255u8, 255u8, 255u8, 1.0)
+
+@derive(Copy)
+pub struct Mark { pub right: f32, pub len: f32, pub kind: u8 }
+/// A typed text: its lines, measured in em from the right edge.
+@derive(Copy)
+pub struct Step { pub marks: [Mark; 4] }
+/// The one line of a font in part 4.
+@derive(Copy)
+pub struct Face { pub right: f32, pub len: f32, pub lo: f32, pub hi: f32 }
+/// A line of text on the sheet (pixels), its corner from the text origin, width and size (points).
+@derive(Copy)
+pub struct Strip { pub x: f32, pub y: f32, pub pw: f32, pub ph: f32, pub left: f32, pub top: f32, pub w: f32, pub size: f32 }
+
+pub fn m(right: f32, len: f32, kind: u8) -> Mark { Mark { right, len, kind } }
+pub fn s(a: Mark, b: Mark, c: Mark, d: Mark) -> Step { Step { marks: [a, b, c, d] } }
+pub fn f(right: f32, len: f32, lo: f32, hi: f32) -> Face { Face { right, len, lo, hi } }
+pub fn p(x: f32, y: f32, pw: f32, ph: f32, left: f32, top: f32, w: f32, size: f32) -> Strip {
+    Strip { x, y, pw, ph, left, top, w, size }
+}
+
+priv fn color(kind: u8) -> ui.Color {
+    if kind == 0u8 { return ui.Color.srgb(229u8, 72u8, 77u8, 1.0) }
+    if kind == 1u8 { return ui.Color.srgb(245u8, 158u8, 11u8, 1.0) }
+    if kind == 2u8 { return ui.Color.srgb(59u8, 130u8, 246u8, 1.0) }
+    if kind == 3u8 { return ui.Color.srgb(139u8, 92u8, 246u8, 1.0) }
+    ui.Color.srgb(219u8, 39u8, 119u8, 1.0)
+}
+
+priv fn clock() -> bloodshot.BeatGrid { bloodshot.BeatGrid.new(126.0) }
+/// Quarter beats, so a cue can fall between two beats.
+priv fn q(n: u64) -> u64 { bloodshot.BeatGrid.new(504.0).beat_ns(n) }
+priv fn go(t: u64, at: u64, dur: u64, e: bloodshot.Ease) -> f32 { bloodshot.ease_at(e, bloodshot.ramp(t, at, dur)) }
+priv fn lerp(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+
+/// A sentence and the moment each of its steps appears.
+pub struct Clip { pub first: u64, pub steps: Vec<Step>, pub at: Vec<u64>, pub from: u64, pub to: u64 }
+
+/// Types `first` steps in uneven bursts from `at`, then shows the rest from `fix`, `gap` apart.
+priv fn clip(strip: u64, move steps: Vec<Step>, first: u64, at: u64, gap: u64, fix: u64, fix_gap: u64, from: u64, to: u64) -> Clip {
+    let when: Vec<u64> = []
+    for i in 0..steps.len() {
+        if i < first {
+            let sway = (i * 7) % 5
+            when.push(at + i * gap + sway * gap / 9)
+        } else {
+            when.push(fix + (i - first) * fix_gap)
+        }
+    }
+    Clip { first: strip, steps: move steps, at: move when, from, to }
+}
+
+@derive(Copy)
+priv struct Spot { priv right: f32, priv base: f32, priv size: f32 }
+
+pub struct Film {
+    pub clips: Vec<Clip>
+    pub faces: Vec<Face>
+    pub wide: Vec<Strip>
+    pub tall: Vec<Strip>
+}
+
+priv fn look(r: Film, st: bloodshot.Stage, i: u64) -> Strip {
+    if st.canvas.h > st.canvas.w { r.tall[i] } else { r.wide[i] }
+}
+
+priv const CARD: [u64; 5] = [24, 30, 36, 42, 48]
+
+/// Text `i` with its origin at `x` and its baseline at `base`.
+priv fn ink(mut st: bloodshot.Stage, r: Film, i: u64, x: f32, base: f32, color: ui.Color) {
+    let tall = st.canvas.h > st.canvas.w
+    let e = look(r, st, i)
+    let sheet_h = if tall { TALL_H } else { WIDE_H }
+    // On whole pixels, so resting text is as sharp as it was drawn
+    let at = ui.Rect.new(std.f32.round((x + e.left) * 2.0) / 2.0, std.f32.round((base + e.top) * 2.0) / 2.0, e.pw / 2.0, e.ph / 2.0)
+    let tint = ui.engine.tri_solid(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, color, 1.0, ui.engine.NO_CLIP, 0u32).ink_a
+    let uv = std.simd.f32x4.from_array([e.x / 8192.0, e.y / sheet_h, (e.x + e.pw) / 8192.0, (e.y + e.ph) / sheet_h])
+    let slot = if tall { 2u32 } else { 1u32 }
+    st.images.push(ui.engine.ImageInst { uv, tint, ..ui.engine.image_inst(at, ui.Rect.zero(), ui.ImageId { raw: slot }, 0u32, 1.0) })
+}
+
+/// The same, centred on `cx`.
+priv fn put(mut st: bloodshot.Stage, r: Film, i: u64, cx: f32, base: f32, color: ui.Color) {
+    ink(mut st, r, i, cx - look(r, st, i).w * 0.5, base, color)
+}
+
+priv fn bar(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel_spec(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill: ink })
+}
+
+priv fn same(a: Mark, b: Mark) -> bool { a.kind == b.kind && (a.right - b.right).abs() < 0.01 }
+
+priv fn find(st: Step, a: Mark) -> u64 {
+    for j in 0..4 { if st.marks[j].kind != 9u8 && same(st.marks[j], a) { return j } }
+    4
+}
+
+priv fn draw_clip(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, r: Film, c: Clip, key: str, t: u64, p: Spot, caret: bool, lines_from: u64) {
+    if t < c.from || t >= c.to { return }
+    let n = c.steps.len()
+    let i: u64 = 0
+    while i + 1 < n && c.at[i + 1] <= t { i += 1 }
+    let shown = t >= c.at[0]
+    let lo = p.base - LINE_LO * p.size
+    let thick = (LINE_HI - LINE_LO) * p.size
+    if shown {
+        ink(mut stage, r, c.first + i, p.right - look(r, stage, c.first + i).w, p.base, INK)
+    }
+    if shown && t >= lines_from {
+        for j in 0..4 {
+            let a = c.steps[i].marks[j]
+            if a.kind == 9u8 { continue }
+            // The step in which this line was born, and its length one step ago
+            let k = i
+            while k > 0 && find(c.steps[k - 1], a) < 4 { k -= 1 }
+            let grown = if c.at[k] < lines_from { 1.0 } else { go(t, c.at[k], bloodshot.ms(260), bloodshot.Ease.snap()) }
+            let len = a.len
+            if k < i {
+                let old = c.steps[i - 1].marks[find(c.steps[i - 1], a)].len
+                len = lerp(old, a.len, go(t, c.at[i], bloodshot.ms(110), bloodshot.Ease.snap()))
+            }
+            let w = len * grown * p.size
+            bar(mut v, "$key.l$j", p.right - a.right * p.size - w, lo - thick, w, thick, color(a.kind))
+        }
+        if i > 0 {
+            // A repaired word lets its line go, in reading direction
+            for j in 0..4 {
+                let a = c.steps[i - 1].marks[j]
+                if a.kind == 9u8 || find(c.steps[i], a) < 4 { continue }
+                let u = go(t, c.at[i], bloodshot.ms(200), bloodshot.Ease.snap())
+                bar(mut v, "$key.o$j", p.right - (a.right + a.len) * p.size, lo - thick, a.len * (1.0 - u) * p.size, thick, color(a.kind))
+            }
+        }
+    }
+    if caret {
+        let since = if shown { t - c.at[i] } else { t - c.from }
+        if since < bloodshot.ms(420) || (since / bloodshot.ms(420)) % 2 == 0 {
+            let x = if shown { p.right - look(r, stage, c.first + i).w } else { p.right }
+            bar(mut v, "$key.c", x - p.size * 0.1, p.base - p.size * 0.86, std.num.max<f32>(1.5, p.size * 0.026), p.size * 1.12, INK)
+        }
+    }
+}
+
+/// A clip is centred by its widest step.
+priv fn spot(r: Film, st: bloodshot.Stage, c: Clip) -> Spot {
+    let w: f32 = 0.0
+    for i in 0..c.steps.len() { w = std.num.max<f32>(w, look(r, st, c.first + i).w) }
+    let size = look(r, st, c.first).size
+    Spot { right: (st.canvas.w + w) * 0.5, base: st.canvas.h * 0.5 + size * 0.28, size }
+}
+
+/// The line of kind `k` crosses the screen, fills it with its name, then lands under the mistake.
+priv fn card(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, r: Film, k: u64, t: u64, w: f32, h: f32, c: Clip, p: Spot) {
+    let b = CARD[k] * 4
+    if t < q(b) || t >= q(b + 10) { return }
+    let kind = k.to_u8()
+    // The union of the lines under the wrong word
+    let step = 0
+    let a = c.steps[step].marks[0]
+    let left = a.right + a.len
+    for j in 1..4 {
+        let e = c.steps[step].marks[j]
+        if e.kind != 9u8 { left = std.num.max<f32>(left, e.right + e.len) }
+    }
+    let thick = (LINE_HI - LINE_LO) * p.size
+    let y = p.base - LINE_LO * p.size - thick
+    let run = go(t, q(b), q(2), bloodshot.Ease.whip())
+    let open = go(t, q(b + 2), q(2), bloodshot.Ease.whip())
+    let land = go(t, q(b + 8), q(2), bloodshot.Ease.whip())
+    let x0 = if land > 0.0 { lerp(0.0, p.right - left * p.size, land) } else { w * (1.0 - run) }
+    let x1 = lerp(w, p.right - a.right * p.size, land)
+    let top = lerp(lerp(y, 0.0, open), y, land)
+    let bottom = lerp(lerp(y + thick, h, open), y + thick, land)
+    let over = if kind == 1u8 { INK } else { WHITE }
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform {})
+    bar(mut v, "card", x0, top, x1 - x0, bottom - top, color(kind))
+    let rise = go(t, q(b + 3), q(2), bloodshot.Ease.snap())
+    let fade = bloodshot.ramp(t, q(b + 3), q(1)) * (1.0 - bloodshot.ramp(t, q(b + 7), q(1)))
+    if fade > 0.01 {
+        let size = look(r, stage, NAME + k).size
+        let drop = (1.0 - rise) * size * 0.35
+        let tint = bloodshot.mix_color(color(kind), over, fade)
+        put(mut stage, r, NAME + k, w * 0.5, h * 0.5 + size * 0.16 + drop, tint)
+        put(mut stage, r, NAME_EN + k, w * 0.5, h * 0.5 + size * 0.82 + 14.0 + drop * 0.6, tint)
+    }
+    stage.layer_end(v)
+}
+
+/// How present a line of copy is (0..1) and how far below its place it sits.
+priv fn pose(t: u64, at: u64, out: u64) -> (f32, f32) {
+    let a = bloodshot.ramp(t, at, bloodshot.ms(160)) * (1.0 - bloodshot.ramp(t, out - bloodshot.ms(140), bloodshot.ms(140)))
+    let y = 26.0 * (1.0 - go(t, at, bloodshot.ms(420), bloodshot.Ease.snap())) - 22.0 * go(t, out - bloodshot.ms(140), bloodshot.ms(140), bloodshot.Ease.exit())
+    (a, y)
+}
+
+priv fn note(mut st: bloodshot.Stage, r: Film, i: u64, t: u64, at: u64, out: u64, base: f32, color: ui.Color) {
+    if t < at || t >= out { return }
+    let (a, y) = pose(t, at, out)
+    if a > 0.01 { put(mut st, r, NOTE + i, st.canvas.w * 0.5, base + y, bloodshot.mix_color(PAPER, color, a)) }
+}
+
+impl bloodshot.Painter for Film {
+    fn draw(r: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let cx = w * 0.5
+        let tall = h > w
+        let root = v.style(ui.Style { bg: .Some(PAPER) })
+        v.stack("root", ui.Box { style: root, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            // 1. Typing, with the mistakes found on the way
+            let p0 = spot(r, stage, r.clips[0])
+            draw_clip(mut v, mut stage, r, r.clips[0], "a", t, p0, t < q(37), 0)
+            let under = if tall { h * 0.5 + 120.0 } else { h * 0.5 + 142.0 }
+            note(mut stage, r, 0, t, q(29), q(55), under, INK)
+            note(mut stage, r, 1, t, q(30), q(55), under + 36.0, SOFT)
+
+            // 2. What it does not need
+            for i in 0..4 {
+                let at = q(56 + i * 9)
+                let out = if i == 3 { q(97) } else { q(56 + i * 9 + 9) }
+                if t >= at && t < out {
+                    let (a, y) = if i == 3 { (bloodshot.ramp(t, at, bloodshot.ms(160)), pose(t, at, out).1) } else { pose(t, at, out) }
+                    put(mut stage, r, CLAIM + i, cx, h * 0.5 + 14.0 + y, bloodshot.mix_color(PAPER, INK, a))
+                    put(mut stage, r, CLAIM_EN + i, cx, h * 0.5 + 92.0 + y * 0.6, bloodshot.mix_color(PAPER, SOFT, a))
+                }
+            }
+
+            // 3. Five kinds of mistakes
+            for k in 0..5 {
+                let c = k + 1
+                let p = spot(r, stage, r.clips[c])
+                let landed = q(CARD[k] * 4 + 10)
+                draw_clip(mut v, mut stage, r, r.clips[c], "k$k", t, p, t >= landed, landed)
+                card(mut v, mut stage, r, k, t, w, h, r.clips[c], p)
+            }
+            draw_clip(mut v, mut stage, r, r.clips[6], "h", t, spot(r, stage, r.clips[6]), true, 0)
+            let head = if tall { h * 0.5 - 170.0 } else { h * 0.5 - 130.0 }
+            note(mut stage, r, 2, t, q(203), q(222), head, SOFT)
+            note(mut stage, r, 3, t, q(222), q(240), head, SOFT)
+
+            // 4. The same sentence in any font
+            if t >= q(240) && t < q(288) {
+                let n = r.faces.len()
+                let i = std.num.min<u64>(n - 1, (t - q(240)) / q(4))
+                let at = q(240 + i * 4)
+                let e = look(r, stage, ANY + i)
+                let size = e.size
+                let base = h * 0.5 + 40.0
+                let right = cx + e.w * 0.5
+                put(mut stage, r, ANY + i, cx, base, INK)
+                // One line glides from font to font
+                let j = if i == 0 { 0 } else { i - 1 }
+                let was = look(r, stage, ANY + j).size
+                let u = if i == 0 { 1.0 } else { go(t, at, bloodshot.ms(170), bloodshot.Ease.snap()) }
+                let grow = go(t, q(240), bloodshot.ms(300), bloodshot.Ease.snap())
+                let x1 = right - lerp(r.faces[j].right * was, r.faces[i].right * size, u)
+                let len = lerp(r.faces[j].len * was, r.faces[i].len * size, u) * grow
+                let y0 = base - lerp(r.faces[j].hi * was, r.faces[i].hi * size, u)
+                let y1 = base - lerp(r.faces[j].lo * was, r.faces[i].lo * size, u)
+                bar(mut v, "any.l", x1 - len, y0, len, y1 - y0, color(0u8))
+                let top = if tall { h * 0.5 - 220.0 } else { h * 0.5 - 158.0 }
+                put(mut stage, r, NOTE + 4, cx, top, INK)
+                put(mut stage, r, NOTE + 5, cx, top + 40.0, SOFT)
+                put(mut stage, r, FACE_NAME + i, cx, if tall { h * 0.5 + 230.0 } else { h * 0.5 + 190.0 }, SOFT)
+            }
+
+            // 5. Where it was tested
+            if t >= q(288) && t < q(308) {
+                let gap: f32 = if tall { 92.0 } else { 78.0 }
+                let first = h * 0.5 - gap * 0.85
+                let (a, y) = pose(t, q(288), q(308))
+                put(mut stage, r, NOTE + 6, cx, first - gap * 1.15 + y, bloodshot.mix_color(PAPER, SOFT, a))
+                for i in 0..4 {
+                    let at = q(289 + i * 3)
+                    if t < at { continue }
+                    let (b, d) = pose(t, at, q(308))
+                    put(mut stage, r, APP + i, cx, first + gap * i.to_f32() + d, bloodshot.mix_color(PAPER, INK, b))
+                }
+            }
+
+            // 6. The name, on its five lines
+            if t >= q(308) {
+                let size = look(r, stage, MARK).size
+                let base = h * 0.5 + if tall { -20.0 } else { 8.0 }
+                let half = look(r, stage, MARK).w * 0.5
+                let (a, y) = (bloodshot.ramp(t, q(308), bloodshot.ms(140)), 30.0 * (1.0 - go(t, q(308), bloodshot.ms(480), bloodshot.Ease.snap())))
+                put(mut stage, r, MARK, cx, base + y, bloodshot.mix_color(PAPER, INK, a))
+                let part = half * 2.0 / 5.0
+                for i in 0..5 {
+                    let u = go(t, q(310) + i * bloodshot.ms(85), bloodshot.ms(300), bloodshot.Ease.snap())
+                    let x1 = cx + half - part * i.to_f32()
+                    let len = (part - 5.0) * u
+                    bar(mut v, "m$i", x1 - len, base + size * 0.36, len, size * 0.045, color(i.to_u8()))
+                }
+                let line = base + size * 0.36 + 74.0
+                note(mut stage, r, 7, t, q(314), q(500), line, INK)
+                note(mut stage, r, 8, t, q(315), q(500), line + 38.0, SOFT)
+            }
+        }
+    }
+}
+
+priv fn soundtrack(r: Film, total: u64) -> bloodshot.MixBounce {
+    let mix = bloodshot.MixGraph.new(total, 48000u32)
+    let sc = audio.Score.new(audio.Groove.straight(126.0), audio.Key.minor(9u8), total)
+    let glass = audio.Rack.glass_fm_pluck()
+    let kit = audio.Rack.braun_kit()
+    let sub = audio.Rack.warm_analog_sub()
+    // Four-bar turn: i, VI, III, VII. The opening is only plucks.
+    sc.pluck(glass, 1u32, 1u32, "......5...3.....", "......3...3.....", 4)
+    sc.pluck(glass, 2u32, 6u32, "1.....5...3.....", "5.....4...3.....", 4)
+    for g in 0..4 {
+        let b = 7u32 + g.to_u32() * 4u32
+        let end = std.num.min<u32>(b, 18u32)
+        sc.pluck(glass, end, end, "1..5..3.1..5..3.", "6..5..4.6..5..4.", 4)
+        sc.pluck(glass, end + 1u32, end + 1u32, "6..3..1.6..3..1.", "6..5..4.6..5..4.", 4)
+        if end + 3u32 <= 20u32 {
+            sc.pluck(glass, end + 2u32, end + 2u32, "3..7..5.3..7..5.", "6..5..4.6..5..4.", 4)
+            sc.pluck(glass, end + 3u32, end + 3u32, "7..4..2.7..4..2.", "6..5..4.6..5..4.", 4)
+        }
+    }
+    sc.drums(kit, .Kick, 5u32, 6u32, "x...............", "6...............")
+    sc.drums(kit, .Kick, 7u32, 19u32, "x...x...x...x...", "8...6...8...6...")
+    sc.drums(kit, .ClosedHat, 7u32, 15u32, "..x...x...x...x.", "..3...4...3...4.")
+    sc.drums(kit, .ClosedHat, 16u32, 18u32, "x.x.x.x.x.x.x.xx", "3.4.3.4.3.4.3.43")
+    sc.bass(sub, 7u32, 19u32, "1.......1.....1.", "7.......5.....4.", 2, 40.0)
+    let music = sc.bounce_raw(audio.KitBank.empty())
+    mix.add_music(music, 0, 0, total, -10.0)
+    for c in 0..r.clips.len() {
+        for i in 0..r.clips[c].steps.len() {
+            let at = r.clips[c].at[i]
+            // The wrong sentences 2 to 6 are already there when their card lands
+            if c > 0 && c < 6 && i == 0 { continue }
+            let pan = 0.35 - 0.7 * i.to_f32() / r.clips[c].steps.len().to_f32()
+            mix.foley.key_tick(at, pan, 0.5)
+            for j in 0..4 {
+                let a = r.clips[c].steps[i].marks[j]
+                if a.kind != 9u8 && a.len > 0.6 && (i == 0 || find(r.clips[c].steps[i - 1], a) == 4) {
+                    mix.foley.highlighter_swipe(at, 170.0, 0.3, -0.3, 0.34)
+                }
+            }
+            if i > 0 && r.clips[c].steps[i - 1].marks[0].kind != 9u8 && r.clips[c].steps[i].marks[0].kind == 9u8 {
+                mix.foley.chime(at, 880.0, 520.0, 0.25, 0.0, 0.16)
+            }
+        }
+    }
+    for k in 0..5 {
+        let b = CARD[k] * 4
+        mix.foley.wipe_zip(q(b), 230.0, 0.0, 0.34)
+        mix.foley.stamp_thunk(q(b + 3), 0.0, 0.55)
+        mix.foley.wipe_zip(q(b + 8), 200.0, 0.0, 0.26)
+    }
+    for i in 0..r.faces.len() { mix.foley.tab_switch(q(240 + i * 4), 0.0, 0.4) }
+    mix.foley.stamp_thunk(q(308), 0.0, 0.6)
+    for i in 0..5 {
+        let hz: [f64; 5] = [440.0, 523.25, 659.26, 783.99, 880.0]
+        mix.foley.chime(q(310) + i * bloodshot.ms(85), hz[i], 1900.0, 0.3, 0.3 - 0.15 * i.to_f32(), 0.13)
+    }
+    mix.bounce_report()
+}
+
+pub fn film() -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let total = q(336)
+    // The wrong sentence stands complete when its card lands
+    let clips: Vec<Clip> = []
+    clips.push(clip(INTRO, intro_steps(), 21, q(4), bloodshot.ms(112), q(38), q(3), 0, q(56)))
+    let mistakes: [Vec<Step>; 6] = [spelling_steps(), spacing_steps(), grammar_steps(), tashkeel_steps(), quran_steps(), hadith_steps()]
+    let strips: [u64; 6] = [SPELLING, SPACING, GRAMMAR, TASHKEEL, QURAN, HADITH]
+    for k in 0..6 {
+        let from = if k == 5 { q(222) } else { q(CARD[k] * 4 + 4) }
+        let to = if k == 5 { q(240) } else if k == 4 { q(222) } else { q(CARD[k] * 4 + 28) }
+        let fix = if k == 5 { q(227) } else if k == 4 { q(209) } else { q(CARD[k] * 4 + 16) }
+        clips.push(clip(strips[k], mistakes[k].clone(), 1, from, 0, fix, bloodshot.ms(92), from, to))
+    }
+    let rig = Film { clips: move clips, faces: font_lines(), wide: wide_strips(), tall: tall_strips() }
+    let sound = soundtrack(rig, total)
+    let path = "target/musahhih.wav"
+    bloodshot.write_wav_i16(path, sound.buffer)?
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Type")
+    seq.seek(q(56))
+    let _ = seq.beat("Claims")
+    for k in 0..5 {
+        seq.seek(q(CARD[k] * 4))
+        let _ = seq.beat("Card$k")
+    }
+    seq.seek(q(240))
+    let _ = seq.beat("Fonts")
+    seq.seek(q(288))
+    let _ = seq.beat("Apps")
+    seq.seek(q(308))
+    let _ = seq.beat("Name")
+    seq.seek(total)
+    bloodshot.Scene<Film> {
+        title: "Musahhih", duration_ns: total, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(16u8), theme: ui.tokens.Theme.Light, ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: move rig
+        images: [
+            bloodshot.ImageSpec { slot: 1u32, path: "target/musahhih-text/text-wide.png".clone() }
+            bloodshot.ImageSpec { slot: 2u32, path: "target/musahhih-text/text-tall.png".clone() }
+        ]
+        audio: [bloodshot.AudioClip.single(path)]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(film()?) } catch {
+            e => { std.sys.Stdio.eprintln("Musahhih: ${e.detail}"); 1u8 }
+        }
+    }
+}

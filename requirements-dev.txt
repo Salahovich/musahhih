@@ -1,0 +1,7 @@
+-r requirements.txt
+# training
+pyarrow
+# the film
+freetype-py
+numpy
+pillow

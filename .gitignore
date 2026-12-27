@@ -1,0 +1,14 @@
+# Licences forbid sharing some of these texts
+corpora/
+data/adjudicated.json
+
+# Made by the programs
+dist/
+site/fonts/*.ttf
+site/fonts/*.woff2
+archive/**/*.ttf
+archive/**/*.woff2
+archive/dist/
+promo/.cache/
+.venv/
+__pycache__/

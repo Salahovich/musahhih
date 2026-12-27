@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خط يكشف الأخطاء العربية</title>
+<style>
+  @font-face { font-family: "Plex Arabic"; src: url("../dist/ArabicProof.woff2") format("woff2"); }
+  @font-face { font-family: "Plex Quran"; src: url("../dist/QuranProof.woff2") format("woff2"); }
+  @font-face { font-family: "Plex Hadith"; src: url("../dist/HadithProof.woff2") format("woff2"); }
+  @font-face { font-family: "Amiri Arabic"; src: url("../dist/Amiri-Regular-ArabicProof.woff2") format("woff2"); }
+  @font-face { font-family: "Amiri Quran Proof"; src: url("../dist/Amiri-Regular-QuranProof.woff2") format("woff2"); }
+  @font-face { font-family: "Amiri Hadith Proof"; src: url("../dist/Amiri-Regular-HadithProof.woff2") format("woff2"); }
+  @font-face { font-family: "Cairo Arabic"; src: url("../dist/CairoArabicProof.woff2") format("woff2"); }
+  @font-face { font-family: "Cairo Quran"; src: url("../dist/CairoQuranProof.woff2") format("woff2"); }
+  @font-face { font-family: "Cairo Hadith"; src: url("../dist/CairoHadithProof.woff2") format("woff2"); }
+
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#fbfaf7, #16181b);
+    --sheet: light-dark(#ffffff, #1e2125);
+    --ink: light-dark(#1d2126, #eceae4);
+    --soft: light-dark(#5d6670, #a2a9b1);
+    --line: light-dark(#dedbd2, #353a40);
+    --spelling: #e5484d; --spacing: #f59e0b; --grammar: #3b82f6; --tashkeel: #8b5cf6; --book: #db2777;
+    --smart: "Plex Arabic"; --smart-quran: "Plex Quran"; --smart-hadith: "Plex Hadith";
+  }
+  :root:has(#amiri:checked) { --smart: "Amiri Arabic"; --smart-quran: "Amiri Quran Proof"; --smart-hadith: "Amiri Hadith Proof"; }
+  :root:has(#cairo:checked) { --smart: "Cairo Arabic"; --smart-quran: "Cairo Quran"; --smart-hadith: "Cairo Hadith"; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 1.05rem/1.9 var(--smart), sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 2.1rem; line-height: 1.5; margin: 0; font-weight: 400; }
+  h2 { font-size: 1.2rem; margin: 48px 0 4px; font-weight: 400; }
+  p { margin: 4px 0 0; color: var(--soft); max-width: 62ch; }
+
+  /* Interface text is correct Arabic, so the checker is simply off here */
+  h1, h2, p, label, dt, th { font-feature-settings: "calt" 0; }
+
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 16px 0 10px; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
+  legend { position: absolute; clip-path: inset(50%); }
+  .bar label { border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; cursor: pointer; }
+  .bar label:has(:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .bar label:has(:focus-visible) { outline: 2px solid var(--grammar); outline-offset: 2px; }
+  .bar input { position: absolute; opacity: 0; }
+
+  ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0; margin: 0; align-items: center; color: var(--soft); }
+  li::before { content: ""; display: inline-block; width: 22px; height: 4px; margin-inline-end: 8px; vertical-align: middle; background: var(--c); }
+
+  textarea {
+    width: 100%; min-height: 350px; resize: vertical; padding: 22px 24px;
+    font: 400 1.75rem/2.1 var(--smart), sans-serif; color: inherit;
+    background: var(--sheet); border: 1px solid var(--line); border-radius: 12px;
+  }
+  #quran, #hadith { min-height: 240px; }
+  #quran, .quran td { font-family: var(--smart-quran), sans-serif; }
+  #hadith, .hadith td { font-family: var(--smart-hadith), sans-serif; }
+  textarea:focus { outline: 2px solid var(--grammar); outline-offset: 1px; animation: refresh 1s infinite; }
+  /* While you type, Chrome and Edge give the font only the last few words. Switching a feature
+     that no font has makes them show it the whole text again. */
+  @keyframes refresh { from, 49% { font-feature-settings: "refr" 0; } 50%, to { font-feature-settings: "refr" 1; } }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: start; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--soft); font-size: .95rem; width: 40%; }
+  td { font-size: 1.35rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>اكتب، والخط نفسه يضع خطًّا تحت الخطأ</h1>
+  <p>ثلاثة برامج تحوّل أي خط عربي: الأول إلى خط يكشف أخطاء العربية الفصحى، والثاني إلى خط للآيات، والثالث إلى خط لأحاديث النبي ﷺ من سبعة كتب. كل القواعد داخل ملف الخط. هذه ثلاثة خطوط للتجربة.</p>
+
+  <div class="bar">
+    <fieldset>
+      <legend>الخط</legend>
+      <label><input type="radio" name="font" id="plex" checked> بلكس</label>
+      <label><input type="radio" name="font" id="amiri"> أميري</label>
+      <label><input type="radio" name="font" id="cairo"> القاهرة</label>
+    </fieldset>
+  </div>
+
+  <h2>خط العربية</h2>
+  <div class="bar">
+    <ul>
+      <li style="--c: var(--spelling)">إملاء</li>
+      <li style="--c: var(--spacing)">مسافات</li>
+      <li style="--c: var(--grammar)">نحو</li>
+      <li style="--c: var(--tashkeel)">تشكيل</li>
+    </ul>
+  </div>
+
+  <textarea spellcheck="false" aria-label="اكتب بخط العربية">ذهبت الي المدرسه و كتبت الدرس.
+لم يكون هذا المدرسة قريبة من بيتى، لاكن وصلت بعد ثلاثة سنوات !
+إن المسلمون في كل مكان، والذين يصوموا لن ينسون الصلاة.
+سلّمتُ على المعلمُ، ثم قرأتُ الكتابٌ في البيتَ مع العِلمَاءِ.
+هذا سطر صحيح: لم يكن الطريق سهلاً، لكننا وصلنا إن شاء الله.</textarea>
+
+  <h2>خط القرآن</h2>
+  <div class="bar"><ul><li style="--c: var(--book)">كلمة تخالف المصحف</li></ul></div>
+  <textarea id="quran" spellcheck="false" aria-label="اكتب بخط القرآن">قال تعالى: إن مع العسر عسرا
+قُلْ هُوَ اللَّهُ أَحَدٌ (١) اللَّهُ الصَّمَدُ (٢)
+﴿الحُمدُ لله رب العالمين﴾ [الفاتحة: ٢]</textarea>
+  <p>كل ما يُكتب بهذا الخط يجب أن يكون قرآنًا، فاستعمله للآية وحدها. ما قبل النقطتين وما بين [ ] لا يُفحص.</p>
+
+  <h2>خط الحديث</h2>
+  <div class="bar"><ul><li style="--c: var(--book)">كلمة تخالف لفظ الكتب السبعة</li></ul></div>
+  <textarea id="hadith" spellcheck="false" aria-label="اكتب بخط الحديث">إنما الأعمال بالإخلاص، وإنما لكل امرئ ما نوى
+قال رسول الله ﷺ: «المسلم من سلم المسلمون من لسانه ويده»
+النظافة من الإيمان</textarea>
+  <p>لكلام النبي ﷺ وحده، بلا إسناد، من البخاري ومسلم وأبي داود والترمذي والنسائي وابن ماجه وموطأ مالك. الخط الوردي معناه «ليس هذا اللفظ في هذه الكتب»، وليس معناه أن الحديث ضعيف. وعدم وجود خط لا يعني أن الحديث صحيح، ففي كتب السنن أحاديث ضعيفة.</p>
+
+  <h2>أمثلة على القواعد</h2>
+  <table>
+    <tr><th>المجرور بالياء</th><td>مررت على المسلمون</td><td>مررت على المسلمين</td></tr>
+    <tr><th>اسم إنّ</th><td>إن المهندسون هنا</td><td>إن المهندسين هنا</td></tr>
+    <tr><th>المضارع المجزوم</th><td>لم يذهبون</td><td>لم يذهبوا</td></tr>
+    <tr><th>حذف حرف العلة بعد لم</th><td>لم يأتي أحد</td><td>لم يأت أحد</td></tr>
+    <tr><th>الأفعال الخمسة</th><td>الذين يكتبوا</td><td>الذين يكتبون</td></tr>
+    <tr><th>اسم الإشارة</th><td>هذا المدرسة</td><td>هذه المدرسة</td></tr>
+    <tr><th>العدد والمعدود</th><td>خمسة سنوات</td><td>خمس سنوات</td></tr>
+    <tr><th>خبر كان</th><td>كان مهم جدا</td><td>كان مهما جدا</td></tr>
+    <tr><th>المثنى المجرور</th><td>في المدرستان</td><td>في المدرستين</td></tr>
+    <tr><th>حذف نون الجمع للإضافة</th><td>مع مهندسين الشركة</td><td>مع مهندسي الشركة</td></tr>
+    <tr><th>الهمزة قبل الضمير</th><td>في أبناءه</td><td>في أبنائه</td></tr>
+    <tr><th>أخوات كان</th><td>ما زال مهم</td><td>ما زال مهما</td></tr>
+    <tr><th>العدد المركب</th><td>خمسة عشر طالبة</td><td>خمس عشرة طالبة</td></tr>
+    <tr><th>العدد المعطوف</th><td>خمسة وعشرون سنة</td><td>خمس وعشرون سنة</td></tr>
+    <tr><th>الاسم الموصول</th><td>إن المدرسة الذي</td><td>إن المدرسة التي</td></tr>
+    <tr><th>أن لا مع الأفعال الخمسة</th><td>يجب أن لا تذهبون</td><td>يجب أن لا تذهبوا</td></tr>
+    <tr><th>حركة المجرور</th><td>في البيتُ</td><td>في البيتِ</td></tr>
+    <tr><th>الممنوع من الصرف</th><td>في مدارسٍ كثيرة</td><td>في مدارسَ كثيرة</td></tr>
+    <tr><th>الشدة بعد أل الشمسية</th><td>الشَمس</td><td>الشَّمس</td></tr>
+    <tr><th>حركة داخل الكلمة</th><td>مِدرَسَةٌ</td><td>مَدرَسَةٌ</td></tr>
+  </table>
+  <table class="quran">
+    <tr><th>كلمة مبدلة في آية</th><td>الحمد لله رب الناس</td><td>الحمد لله رب العالمين</td></tr>
+    <tr><th>حركة خاطئة في آية</th><td>قُلْ هُوَ اللَّهَ أَحَدٌ</td><td>قُلْ هُوَ اللَّهُ أَحَدٌ</td></tr>
+  </table>
+  <table class="hadith">
+    <tr><th>كلمة مبدلة في حديث</th><td>الدين المعاملة</td><td>الدين النصيحة</td></tr>
+    <tr><th>حركة خاطئة في حديث</th><td>بُنِيَ الإِسْلاَمَ عَلَى خَمْسٍ</td><td>بُنِيَ الإِسْلاَمُ عَلَى خَمْسٍ</td></tr>
+  </table>
+
+  <h2>ما لا يفعله</h2>
+  <p>هو يضع خطًّا فقط ولا يصحّح، ولا يرى كل الأخطاء، خصوصًا ما يحتاج إلى فهم المعنى. ما تراه بلا خط ليس بالضرورة صحيحًا. فراجع الآيات دائمًا على المصحف، والأحاديث على كتابها.</p>
+</main>
+</body>
+</html>

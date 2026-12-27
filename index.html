@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مُصحِّح: خط يكشف أخطاءك وأنت تكتب</title>
+<meta name="description" content="حوّل أي خط عربي إلى خط يضع خطًّا تحت أخطاء الإملاء والنحو والتشكيل. مجاني. Musahhih turns any Arabic font into one that underlines mistakes.">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/musahhih.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Before the first paint, so the page never flashes in the other language
+  (() => {
+    const asked = new URLSearchParams(location.search).get("lang");
+    if (asked === "en") Object.assign(document.documentElement, { lang: "en", dir: "ltr" });
+  })();
+</script>
+</head>
+<body>
+<header>
+  <a class="mark" href="./" lang="ar">مُصحِّح</a>
+  <button class="language" type="button"><span data-in="ar"><span lang="en">English</span></span><span data-in="en"><span lang="ar">العربية</span></span></button>
+</header>
+
+<main>
+  <section class="hero">
+    <textarea class="write" id="hero" rows="1" lang="ar" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="اكتب هنا، Type here">انا احب اللغه العربيه</textarea>
+    <div class="hero-foot">
+      <div>
+        <h1><span data-in="ar">خط يكشف أخطاءك وأنت تكتب</span><span data-in="en">A font that finds your Arabic mistakes as you type</span></h1>
+        <p class="quiet" data-in="ar">اكتب فوق الجملة. الخطوط الملوّنة يرسمها ملف الخط نفسه، بلا تطبيق ولا إنترنت.</p><p class="quiet" data-in="en">Type over the sentence. The font file itself draws the colored lines, with no app and no internet.</p>
+      </div>
+      <ul class="kinds">
+          <li><button type="button" style="--c: var(--spelling)" data-text="انا احب اللغه العربيه" aria-pressed="true"><span data-in="ar">إملاء</span><span data-in="en">Spelling</span></button></li>
+          <li><button type="button" style="--c: var(--spacing)" data-text="كيف حالك ؟" aria-pressed="false"><span data-in="ar">مسافات</span><span data-in="en">Spacing</span></button></li>
+          <li><button type="button" style="--c: var(--grammar)" data-text="هذا المدرسة في المدينتان" aria-pressed="false"><span data-in="ar">نحو</span><span data-in="en">Grammar</span></button></li>
+          <li><button type="button" style="--c: var(--tashkeel)" data-text="في البيتُ كتابٌ" aria-pressed="false"><span data-in="ar">تشكيل</span><span data-in="en">Vowel marks</span></button></li>
+      </ul>
+    </div>
+    <div class="faces">
+      <fieldset>
+          <legend><span data-in="ar">جرّبه في خط آخر</span><span data-in="en">Try it in another font</span></legend>
+          <label><input type="radio" name="face" value="1" checked> IBM Plex Sans Arabic</label>
+          <label><input type="radio" name="face" value="2"> Amiri</label>
+          <label><input type="radio" name="face" value="3"> Cairo</label>
+          <label><input type="radio" name="face" value="4"> Aref Ruqaa</label>
+          <label><input type="radio" name="face" value="5"> Changa</label>
+          <label><input type="radio" name="face" value="6"> Markazi Text</label>
+          <label><input type="radio" name="face" value="7"> Lemonada</label>
+          <label><input type="radio" name="face" value="8"> El Messiri</label>
+          <label><input type="radio" name="face" value="9"> Scheherazade New</label>
+          <label><input type="radio" name="face" value="10"> Rubik</label>
+          <label><input type="radio" name="face" value="11"> Lateef</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="film" id="film">
+    <video controls playsinline preload="none" poster="video/poster-wide.jpg" aria-label="فيلم قصير عن مُصحِّح، a short film about Musahhih"></video>
+  </section>
+
+  <section class="books">
+    <h2><span data-in="ar">خط للقرآن، وخط للحديث</span><span data-in="en">One font for the Quran, one for hadith</span></h2>
+    <div class="book quran">
+      <textarea class="write" rows="2" lang="ar" spellcheck="false" aria-label="خط القرآن، Quran font">الحمد لله رب الناس
+إن مع العسر يسرا</textarea>
+      <div>
+        <h3><span data-in="ar">خط القرآن</span><span data-in="en">Quran font</span></h3>
+        <p data-in="ar">كل ما تكتبه به يجب أن يطابق المصحف. أول كلمة تخالفه يظهر تحتها خط.</p><p data-in="en">Everything you type in it has to match the mushaf. The first word that differs gets a line.</p>
+        <p class="quiet" data-in="ar">برواية حفص. يساعدك وأنت تكتب، ولا يغني عن المراجعة على المصحف.</p><p class="quiet" data-in="en">It knows the Hafs reading. It helps while you write, but still check against the mushaf.</p>
+      </div>
+    </div>
+    <div class="book hadith">
+      <textarea class="write" rows="2" lang="ar" spellcheck="false" aria-label="خط الحديث، Hadith font">الدين المعاملة
+إنما الأعمال بالنيات</textarea>
+      <div>
+        <h3><span data-in="ar">خط الحديث</span><span data-in="en">Hadith font</span></h3>
+        <p data-in="ar">لكلام النبي ﷺ من البخاري ومسلم وأبي داود والترمذي والنسائي وابن ماجه والموطأ.</p><p data-in="en">For the words of the Prophet ﷺ from al-Bukhari, Muslim, Abu Dawud, at-Tirmidhi, an-Nasa'i, Ibn Majah and the Muwatta.</p>
+        <p class="quiet" data-in="ar">الخط تحت الكلمة معناه أن اللفظ ليس في هذه الكتب، لا أن الحديث ضعيف. وغياب الخط لا يعني أن الحديث صحيح.</p><p class="quiet" data-in="en">A line means the wording is not in these books. It does not mean the hadith is weak, and no line does not mean it is sound.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span data-in="ar">ما الذي يراه؟</span><span data-in="en">What it sees</span></h2>
+    <table>
+      <thead><tr><th scope="col"><span data-in="ar">القاعدة</span><span data-in="en">Rule</span></th><th scope="col"><span data-in="ar">خطأ</span><span data-in="en">Wrong</span></th><th scope="col"><span data-in="ar">صواب</span><span data-in="en">Right</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span data-in="ar">المثنى والجمع بعد حرف الجر</span><span data-in="en">Dual and plural after a preposition</span></th><td lang="ar">في المدرستان</td><td lang="ar">في المدرستين</td></tr>
+        <tr><th scope="row"><span data-in="ar">اسم إنّ</span><span data-in="en">After إنّ</span></th><td lang="ar">إن المهندسون هنا</td><td lang="ar">إن المهندسين هنا</td></tr>
+        <tr><th scope="row"><span data-in="ar">حذف النون عند الإضافة</span><span data-in="en">Dropped ن before the owner</span></th><td lang="ar">مع مهندسين الشركة</td><td lang="ar">مع مهندسي الشركة</td></tr>
+        <tr><th scope="row"><span data-in="ar">الهمزة قبل الضمير</span><span data-in="en">Hamza before a pronoun</span></th><td lang="ar">في أبناءه</td><td lang="ar">في أبنائه</td></tr>
+        <tr><th scope="row"><span data-in="ar">المضارع المجزوم</span><span data-in="en">Verb after لم</span></th><td lang="ar">لم يذهبون</td><td lang="ar">لم يذهبوا</td></tr>
+        <tr><th scope="row"><span data-in="ar">حذف حرف العلة</span><span data-in="en">Weak last letter after لم</span></th><td lang="ar">لم يأتي أحد</td><td lang="ar">لم يأت أحد</td></tr>
+        <tr><th scope="row"><span data-in="ar">خبر كان وأخواتها</span><span data-in="en">Predicate of كان and its sisters</span></th><td lang="ar">ما زال مهم</td><td lang="ar">ما زال مهما</td></tr>
+        <tr><th scope="row"><span data-in="ar">اسم الإشارة</span><span data-in="en">This and these</span></th><td lang="ar">هذا المدرسة</td><td lang="ar">هذه المدرسة</td></tr>
+        <tr><th scope="row"><span data-in="ar">الاسم الموصول</span><span data-in="en">Who and which</span></th><td lang="ar">إن المدرسة الذي</td><td lang="ar">إن المدرسة التي</td></tr>
+        <tr><th scope="row"><span data-in="ar">العدد المفرد</span><span data-in="en">Numbers 3 to 10</span></th><td lang="ar">خمسة سنوات</td><td lang="ar">خمس سنوات</td></tr>
+        <tr><th scope="row"><span data-in="ar">العدد المركب</span><span data-in="en">Numbers 11 to 19</span></th><td lang="ar">خمسة عشر طالبة</td><td lang="ar">خمس عشرة طالبة</td></tr>
+        <tr><th scope="row"><span data-in="ar">العدد المعطوف</span><span data-in="en">Numbers 21 to 99</span></th><td lang="ar">خمسة وعشرون سنة</td><td lang="ar">خمس وعشرون سنة</td></tr>
+        <tr><th scope="row"><span data-in="ar">حركة المجرور</span><span data-in="en">Vowel after a preposition</span></th><td lang="ar">في البيتُ</td><td lang="ar">في البيتِ</td></tr>
+        <tr><th scope="row"><span data-in="ar">الممنوع من الصرف</span><span data-in="en">Words without tanween</span></th><td lang="ar">في مدارسٍ كثيرة</td><td lang="ar">في مدارسَ كثيرة</td></tr>
+        <tr><th scope="row"><span data-in="ar">حركة داخل الكلمة</span><span data-in="en">Vowel inside a word</span></th><td lang="ar">مِدرَسَةٌ</td><td lang="ar">مَدرَسَةٌ</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="get">
+    <h2><span data-in="ar">جرّبه في Word الآن</span><span data-in="en">Try it in Word now</span></h2>
+    <p data-in="ar">نزّل خطًا، افتحه واضغط «تثبيت»، ثم اختره من قائمة الخطوط. جرّبناه في Word وPowerPoint وExcel على ويندوز.</p><p data-in="en">Download a font, open it and press Install, then pick it from the font list. Tested in Word, PowerPoint and Excel on Windows.</p>
+    <ul class="get">
+      <li><a href="fonts/musahhih.ttf" download><span data-in="ar">خط العربية</span><span data-in="en">Arabic font</span><small dir="ltr">Musahhih.ttf, 4 MB</small></a></li>
+      <li><a href="fonts/musahhih-quran.ttf" download><span data-in="ar">خط القرآن</span><span data-in="en">Quran font</span><small dir="ltr">Musahhih Quran.ttf, 4 MB</small></a></li>
+      <li><a href="fonts/musahhih-hadith.ttf" download><span data-in="ar">خط الحديث</span><span data-in="en">Hadith font</span><small dir="ltr">Musahhih Hadith.ttf, 12 MB</small></a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span data-in="ar">حوّل خطك أنت</span><span data-in="en">Convert your own font</span></h2>
+    <p data-in="ar">مُصحِّح ليس خطًا واحدًا، بل برنامج يأخذ أي خط عربي ويعيده إليك بالقواعد داخله. وهو مجاني.</p><p data-in="en">Musahhih is not one font. It is a program that takes any Arabic font and gives it back with the rules inside. It is free.</p>
+    <ol>
+      <li><div><h3><span data-in="ar">جهّز البرنامج</span><span data-in="en">Set up the program</span></h3><p data-in="ar">تحتاج إلى Python 3 على جهازك، ثم اكتب هذا في مجلد البرنامج:</p><p data-in="en">You need Python 3 on your computer. Then run this in the folder of the program:</p><pre>pip install -r requirements.txt</pre></div></li>
+      <li><div><h3><span data-in="ar">أعطه خطك</span><span data-in="en">Give it your font</span></h3><p data-in="ar">يأخذ أقل من دقيقة، وخط الحديث بضع دقائق. للقرآن <bdi>quran_font.py</bdi>، وللحديث <bdi>hadith_font.py</bdi>.</p><p data-in="en">It takes less than a minute, the hadith font a few minutes. Use quran_font.py for the Quran and hadith_font.py for hadith.</p><pre>python arabic_font.py MyFont.ttf --name "My Smart Font"</pre></div></li>
+      <li><div><h3><span data-in="ar">ثبّت الخط الجديد</span><span data-in="en">Install the new font</span></h3><p data-in="ar">تجده في مجلد <bdi>dist</bdi>، ملفًا لجهازك وملفًا للمواقع. تأكد أن رخصة خطك تسمح بتعديله.</p><p data-in="en">It is in the folder dist: one file for your computer and one for websites. Check that the licence of your font allows changes.</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span data-in="ar">ما الذي لا يراه؟</span><span data-in="en">What it misses</span></h2>
+    <div class="facts">
+      <div><h3><span data-in="ar">يجد نحو ثلثي الأخطاء</span><span data-in="en">It finds about two mistakes in three</span></h3><p data-in="ar">في نصوص اختبار صحّحها لغويون كان أكثر من 98% من الخطوط في مكانه. لكن نحو ثلث الأخطاء بقي بلا خط.</p><p data-in="en">In test texts corrected by linguists, more than 98% of its lines were right. About a third of the mistakes got no line.</p></div>
+      <div><h3><span data-in="ar">يرى الكلمات المتجاورة لا المعنى</span><span data-in="en">It sees neighboring words, not meaning</span></h3><p data-in="ar">لا يعرف الفاعل من المفعول، فجملة «ذهبَ الولدَ» تمر بلا خط.</p><p data-in="en">It cannot tell a subject from an object, so ذهبَ الولدَ gets no line.</p></div>
+      <div><h3><span data-in="ar">يشير إلى الخطأ ولا يصحّحه</span><span data-in="en">It points, it does not correct</span></h3><p data-in="ar">أنت من يقرّر الصواب. وغياب الخط لا يعني أن الجملة سليمة.</p><p data-in="en">You decide what is right. No line does not mean the sentence is correct.</p></div>
+      <div><h3><span data-in="ar">للفصحى وحدها</span><span data-in="en">Standard Arabic only</span></h3><p data-in="ar">لا يعرف اللهجات. ولم نجرّبه بعد على ماك والهاتف وفايرفوكس وسفاري.</p><p data-in="en">It does not know dialects. It has not been tested yet on Mac, phones, Firefox or Safari.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-in="ar">الخطوط في هذه الصفحة معدّلة من خطوط حرة برخصة <a href="fonts/licenses/">SIL Open Font License</a>، ولها أسماء جديدة. أصحاب الخطوط الأصلية لا علاقة لهم بهذا المشروع.</p><p data-in="en">The fonts on this page are changed versions of open fonts under the <a href="fonts/licenses/">SIL Open Font License</a>, with new names. The makers of the original fonts are not involved in this project.</p>
+  <p data-in="ar">التشكيل مبني على <a href="https://github.com/CAMeL-Lab/camel_morph">Camel Morph MSA</a> من جامعة نيويورك أبوظبي (CC BY 4.0)، والأحاديث من <a href="https://github.com/fawazahmed0/hadith-api">hadith-api</a>، وقواعد أخرى من عدّ كلمات ويكيبيديا العربية.</p><p data-in="en">Vowel marks build on <a href="https://github.com/CAMeL-Lab/camel_morph">Camel Morph MSA</a> by New York University Abu Dhabi (CC BY 4.0), hadiths on <a href="https://github.com/fawazahmed0/hadith-api">hadith-api</a>, and other rules on word counts of Arabic Wikipedia.</p>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>

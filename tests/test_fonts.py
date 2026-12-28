@@ -109,7 +109,7 @@ def check(path, kind):
         for start in {at for at, rule in c.hits(text) if rule != "spacing"}:
             end = min([i for i in range(start, len(text)) if text[i] in " ,،)"] or [len(text)])
             width = sum(g[2] for g in after if start <= g[1] < end)
-            reach = max((c.line_width(g[0]) for g in after if g[1] == start), default=0)
+            reach = sum(c.line_width(g[0]) for g in after if g[1] == start)
             if abs(reach - width) > 0.15 * width + c.upem / 10:
                 problems.append(f"line of {reach} under a word of {width}: {text[start:end]}")
         if not c.hits(text):

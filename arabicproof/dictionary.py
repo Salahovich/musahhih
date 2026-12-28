@@ -5,7 +5,7 @@ Every known word gets a glyph of its own. To keep that cheap, its start anchor f
 a few letters (States); the r-th word below a state then uses shared lookup r, which maps
 the state to that glyph.
 
-Here the glyph vow.N stands for a vowel profile: which vowels each letter may carry
+Here such a glyph stands for a vowel profile: which vowels each letter may carry
 (data/vowels.json). Words with equal limits share one, and only words with vowels are read.
 """
 
@@ -77,11 +77,10 @@ class DictionaryRules:
         book, shared = profiles(), {}
         for limits in book.values():
             if limits not in shared:
-                shared[limits] = self.anchor(f"vow.{len(shared)}")
-        states = self.look_up(known, {w: shared[limits] for w, limits in book.items()})
+                shared[limits] = self.pooled(len(shared))
+        self.look_up(known, {w: shared[limits] for w, limits in book.items()}, unknown=ws0)
         self.check_vowels("wrong-vowel", {g: limits for limits, g in shared.items()})
-        reading = {*states, *shared.values()}
-        p.add(1, [p.single_table(dict.fromkeys(reading, ws0))], feature=True)
+        p.add(1, [p.single_table(dict.fromkeys(shared.values(), ws0))], feature=True)
 
     def skip_ayat(self):
         """
@@ -103,12 +102,17 @@ class DictionaryRules:
         subtables = [p.backwards([], ws0, [{we0}, *gap, x], done) for x in (closing, {done}) for gap in between]
         p.add(8, subtables, only, feature=True)
 
-    def look_up(self, known, target):
-        """Turn the start anchor of each word in `target` into its glyph. Returns the glyphs of the rest."""
+    def look_up(self, known, target, unknown=None):
+        """
+        Turn the start anchor of each word in `target` into its glyph. Other words get the glyph
+        `unknown`; without it they keep those of the states, which are returned.
+        """
         from .compiler import States
 
         p = self.pre
         states = States("wk", [(w + "$", g) for w, g in sorted(target.items())], [])
+        if unknown:
+            states.glyphs = {s: self.pooled(i) for i, s in enumerate(states.glyphs)}
         glyphs = self.advance(states, known, "start")
         self.dictionary_anchors.update(glyphs.values())
         table, rows = {}, defaultdict(dict)
@@ -118,7 +122,11 @@ class DictionaryRules:
         row = {r: p.single(m) for r, m in rows.items()}
         for s, inside in states.rules_by_state().items():
             table[glyphs[s]] = [(self.string(t), row[r]) for r, (t, _) in enumerate(inside)]
-        p.add(6, p.anchored(table, "start"), self.see_anchors, feature=True)
+        subtables = p.anchored(table, "start")
+        if unknown:
+            put = p.single(dict.fromkeys(glyphs.values(), unknown))
+            subtables.append(p.context([], [set(glyphs.values())], [], [(0, put)]))
+        p.add(6, subtables, self.see_anchors, feature=True)
         return set(glyphs.values())
 
     def check_vowels(self, name, words):
@@ -161,6 +169,13 @@ class DictionaryRules:
                 view = self.view(start | {numbered[x] for x in see}, IGNORE_BASES | IGNORE_LIGS)
                 p.add(6, subtables, view, feature=True)
         p.add(1, [p.single_table({g: self.g(c) for (c, _), g in numbered.items()})], feature=True)
+
+    def pooled(self, i):
+        """
+        Glyphs for the many states of one step. The next step uses the same ones for something else,
+        because a font has no room for all of them at once, so a step may not leave any behind.
+        """
+        return self.anchor(f"any.{i}")
 
     def anchor(self, name):
         self.dictionary_anchors.add(name)

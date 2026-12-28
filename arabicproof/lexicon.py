@@ -49,14 +49,14 @@ class Lexicon:
 
         rows = machine()
         path = list(steps(rows))
-        states = [f"lex.{i}" for i in range(max(map(len, path)))]
+        widest = max(map(len, path))
+        more = sum(f"any.{i}" not in self.new for i in range(widest))
         # The underlines still need some room too
-        if len(self.base_order) + len(self.new) + len(states) > MOST_GLYPHS - 3000:
+        if len(self.base_order) + len(self.new) + more > MOST_GLYPHS - 3000:
             return
+        states = [self.pooled(i) for i in range(widest)]
         self.has_lexicon = True
         p, letters, ends, see = self.pre, self.letters, set(self.end), self.see_anchors
-        for name in states:
-            self.anchor(name)
         ask, good, bad = (self.anchor(f"lex.{x}") for x in ("ask", "good", "bad"))
 
         def turn(glyphs, new):
@@ -64,7 +64,7 @@ class Lexicon:
 
         starts = {g for g, c in self.start.items() if "AYAH" not in c}
         view = self.view({*self.markers, *self.start, *ends}, IGNORE_BASES | IGNORE_LIGS)
-        marked = p.context([set(self.markers)], [starts], [])
+        marked = p.context([], [starts], [set(self.markers)])
         p.add(6, [marked, p.context([], [starts], [], turn(starts, ask))], view, feature=True)
 
         # The anchor changes places with a leading و, and back again if the word is unknown
@@ -101,4 +101,3 @@ class Lexicon:
         self.markers[mark] = UNKNOWN
         rest = dict.fromkeys([ask, good, *states], self.ws0)
         p.add(1, [p.single_table({bad: mark, **rest})], feature=True)
-        p.multiple({self.ws0: []}, feature=True)

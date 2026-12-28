@@ -140,6 +140,9 @@ There the question is not "is this good Arabic?" but "is this the text?". So the
 
 * **Word hides a whole paragraph** when a font makes more than twice as many shapes as there are letters. The
   anchors did that. The rules were rewritten to change shapes instead of adding them.
+* **Word put the first vowel of a word in the wrong place**, so `مِنْ` looked like `مَنْ`. The anchor before a word is made
+  by splitting the first letter in two: anchor, letter. Windows puts vowels and dots right only if the letter is the
+  first of the two. Now they change places at the end, and the test for Windows also compares where every vowel stands.
 * **Windows cannot use a set of more than 32,767 shapes.** Seven hadith books have more different words than
   that, so some rare words share a shape, two by two.
 * **Chrome and Edge give the font only the last few words while you type**, so lines came late. The book fonts
@@ -383,7 +386,7 @@ Read these with care:
 * Arabic program: 17 pass both tests. Noto Nastaliq Urdu has too little room in Word (see above).
 * Quran and hadith programs: 14 pass everything. All 18 were tested before the newest grammar rules and the
   dictionary, which these programs do not use; after them only IBM Plex Sans Arabic was tested again.
-* All 18 have room for the dictionary. A font with more than about 10,000 shapes of its own does not; the program
+* All 18 have room for the dictionary. A font with more than about 25,000 shapes of its own does not; the program
   says so and leaves the gray line out.
 * Noto Naskh Arabic: rules work, but there is little room in Word.
 * Aref Ruqaa: works, but the line under a few words is up to a third too long.
@@ -394,7 +397,7 @@ with an older version of the programs, not with this one.
 
 | | Arabic | Quran | Hadith |
 |---|---|---|---|
-| ttf grows by | 7.6 to 8.6 MB, 3.8 without the dictionary | 2.7 to 3.4 MB | 10.5 to 11.5 MB |
+| ttf grows by | 7.5 to 8.4 MB, 3.8 without the dictionary | 2.7 to 3.5 MB | 11 to 11.5 MB |
 | sample woff2 | 2.0 MB | 0.9 to 1.0 MB | 2.7 to 2.9 MB |
 | time to convert | under 1 minute | under 1 minute | 2 to 5 minutes |
 | time per word without vowels (1 to 3 µs before) | 42 µs, 14 without the dictionary | 10 to 14 µs | 42 to 54 µs |

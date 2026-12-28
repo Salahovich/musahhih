@@ -76,7 +76,7 @@ class Checker:
 
         self.upem = font["head"].unitsPerEm
         rects = {c.gid(n): r for n, r in c.new.items() if n.startswith("bar.")}
-        self.lines = {g: -r[0] for g, r in rects.items()}
+        self.lines = {g: max(-r[0], r[2]) for g, r in rects.items()}
 
     def line_width(self, glyph):
         """How far an underline reaches; 0 for other glyphs."""

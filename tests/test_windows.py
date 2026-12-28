@@ -6,7 +6,7 @@ most Windows programs use it; browsers use HarfBuzz. Runs only on Windows.
     python tests/test_windows.py DIR_OR_FONT...  any fonts
 
 For every program and each font:
-  * the letters are drawn as in the font before
+  * the letters are drawn as in the font before, and the vowels stand at the same place
   * the same words are underlined, for correct text and for text with a planted mistake
   * every text fits in the room that Word gives; Word hides a paragraph that does not
 """
@@ -53,6 +53,11 @@ class Windows:
 
     def shape(self, text, room):
         """Glyph numbers in typed order, or None if a piece needs more room."""
+        placed = self.place(text, room)
+        return placed and [g for g, *_ in placed]
+
+    def place(self, text, room):
+        """[(glyph number, width, how far it is moved to the side and up)]"""
         items, count = (Item * (len(text) + 2))(), C.c_int()
         control, state = C.c_uint32(0), C.c_uint16(1)
         assert not self.usp.ScriptItemize(
@@ -72,7 +77,13 @@ class Windows:
                 return None
             assert not error, hex(error)
             right_to_left = this.analysis >> 10 & 1
-            out += glyphs[: n.value][::-1] if right_to_left else glyphs[: n.value]
+            widths, moves = (C.c_int * size)(), (C.c_int * (2 * size))()
+            if self.usp.ScriptPlace(
+                self.dc, C.byref(self.cache), glyphs, n, looks, C.byref(analysis), widths, moves, (C.c_int * 3)()
+            ):
+                raise OSError("Windows cannot measure a glyph")
+            row = list(zip(glyphs[: n.value], widths, moves[::2], moves[1::2]))
+            out += row[::-1] if right_to_left else row
         return out
 
 
@@ -115,17 +126,29 @@ def check(path, kind, folder):
     harfbuzz, names = load(data), [*compiler.base_order, *compiler.new]
     problems = []
 
-    def lines(glyphs):  # Windows cuts the text at "." so it cannot see the space before it
-        return [n for n in (names[g] for g in glyphs) if n.startswith("bar.") and "spacing" not in n]
+    def lines(glyphs):
+        """[(color, length)]. The line of a word is in two parts, side by side."""
+        out, together = [], False
+        for n in (names[g] for g in glyphs):
+            if n.startswith("bar.") and "spacing" not in n:  # Windows cuts the text at "." so it
+                _, color, width, *_ = n.split(".")  # cannot see the space before it
+                out.append((color, int(width) + (out.pop()[1] if together else 0)))
+            together = n in compiler.new and (together or n.startswith("bar.") and "spacing" not in n)
+        return out
 
     def same(a, b):  # a line may be up to 0.2 em longer, where Windows joins لا only after calt
-        near = (abs(int(x.split(".")[2]) - int(y.split(".")[2])) <= 10 for x, y in zip(a, b))
+        near = (x[0] == y[0] and abs(x[1] - y[1]) <= 10 for x, y in zip(a, b))
         return len(a) == len(b) and all(near)
 
     for text in texts(kind, compiler.cmap):
-        glyphs = windows.shape(text, lambda n: 16 * n + 100)
-        letters = [names[g] for g in glyphs if names[g] not in compiler.new]
-        old = [old_names[g] for g in before.shape(text, lambda n: 16 * n + 100)]
+        try:
+            plain = before.place(text, lambda n: 16 * n + 100)
+        except OSError:
+            continue  # the font itself has a glyph that is too wide, often ﷽
+        placed = windows.place(text, lambda n: 16 * n + 100)
+        glyphs = [g for g, *_ in placed]
+        letters = [(names[g], *at) for g, *at in placed if names[g] not in compiler.new]
+        old = [(old_names[g], *at) for g, *at in plain]
         if letters != old and not re.search("[\u064b-\u0650]\u0651", text):  # the shadda is moved there
             problems.append(f"drawn differently: {text[:70]}")
         seen, right = lines(glyphs), lines(g[0] for g in shape(harfbuzz, text))

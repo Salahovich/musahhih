@@ -373,9 +373,7 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
             self.shadda_first()
         self.insert_anchors()
         self.run_arabic() if self.kind == "arabic" else self.run_book()
-        self.pre.multiple(
-            {g: [] for g in [self.lone, *self.start, *self.end, *self.inword.values()]}, feature=True
-        )
+        self.remove_anchors()
         self.underlines()
         self.install_gdef()
         self.hide_from_font()
@@ -717,10 +715,10 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
         return start, end
 
     def marker(self, rule, color, at=None):
-        """Lookup that puts the rule's invisible marker before a start anchor."""
+        """Lookup that puts the rule's invisible marker behind a start anchor."""
         mk = self.glyph(f"mk.{rule}")
         self.markers[mk] = color
-        return self.pre.multiple({g: [mk, g] for g in at or self.start})
+        return self.pre.multiple({g: [g, mk] for g in at or self.start})
 
     def syntax(self, rule):
         put = self.marker(rule.name, rule.color)
@@ -750,7 +748,7 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
         contexts = {
             "two-vowels": [([], [not_shadda], [not_shadda])],
             "tanween-inside": [([], [self.gs(TANWEEN)], [letters - self.gs("اىو")])],
-            "sukun-first": [([ws], [letters - self.gs("بل")], [h[SK]])],
+            "sukun-first": [([ws, letters - self.gs("بل")], [h[SK]], [])],
             "ta-marbuta-vowel": [([], [self.gs(D + K + SK)], [self.gs("ة")])],
             "damma-alif": [
                 ([before_alif, *x], [h[D]], [self.gs("ا")]) for x in ([], [h[SH]])
@@ -768,7 +766,7 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
             p.add(6, [p.context(b, i, a, [(0, put)]) for b, i, a in rows], feature=True)
 
     def collect(self, hits, color):
-        """Turn hits found inside or at the end of a word into a marker before it."""
+        """Turn hits found inside or at the end of a word into a marker at its start."""
         p = self.pre
         if self.can_vowel:
             p.multiple({late: [hit] for late, hit in self.late_hits.items()}, feature=True)
@@ -786,7 +784,7 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
             view = self.only_anchors
             if color == SPELLING:  # one line is enough: الى is a wrong word with a wrong ending
                 marked = set(self.markers) - {f"mk.{name}"}
-                subtables.insert(0, p.context([marked], [start], []))
+                subtables.insert(0, p.context([], [start], [marked]))
                 view = self.view({g, *marked, *self.start, *self.end}, IGNORE_BASES | IGNORE_LIGS)
             p.add(6, subtables, view, feature=True)
 
@@ -818,19 +816,48 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
         ]
         p.add(6, subtables, feature=True)
 
+    def remove_anchors(self):
+        """
+        Leave only the letters and the markers. The first letter of a word was split into
+        [anchor, letter], and Windows puts a vowel, a dot or a hamza at the right place only if the
+        letter comes first. So the two change places, and markers end up behind the first letter.
+        In a marked word the anchor stays, as `side`: underlines() needs two glyphs.
+        """
+        p, ws0, letters = self.pre, self.ws0, sorted(self.letters)
+        p.add(1, [p.single_table(dict.fromkeys([self.lone, *self.start], ws0))], feature=True)
+        p.multiple({g: [] for g in [*self.end, *self.inword.values()]}, feature=True)
+        back = {}
+        for first in [ws0, *self.markers.keys() & {"mk.unknown"}]:  # that one replaced its anchor
+            copy = {g: self.pooled(len(back) + i) for i, g in enumerate(letters)}
+            back |= {c: g for g, c in copy.items()}
+            table = {first: [((g,), p.single({first: c})) for g, c in copy.items()]}
+            moved = p.context([self.letters], [{first}], [])  # behind a leading و, see lexicon.py
+            p.add(6, [moved, *p.anchored(table, "start")], self.view({first}), feature=True)
+            put = p.single(dict.fromkeys(letters, first))
+            p.add(6, [p.context([set(copy.values())], [self.letters], [], [(0, put)])],
+                  self.view({first, *copy.values()}), feature=True)  # fmt: skip
+        p.add(1, [p.single_table(back)], feature=True)
+        self.side = self.glyph("ms.side")
+        if "mk.unknown" in self.markers:
+            p.multiple({"mk.unknown": ["mk.unknown", self.side]}, feature=True)
+        put = p.single({ws0: self.side})
+        p.add(6, [p.context([set(self.markers)], [{ws0}], [], [(0, put)])], feature=True)
+        p.multiple({ws0: []}, feature=True)
+
     # -- drawing
 
     def underlines(self):
         """
-        Each marker turns into a line as long as its word. It stands before the first letter, at the
-        right edge of the word, and reads one letter after the other: a letter of width w replaces
-        the line by one that is w longer.
+        A marker and `side` stand behind the first letter. They turn into two lines: `side` into one that
+        goes to the right, under that letter, and the marker into one that goes to the left. That one reads
+        the other letters one after the other: a letter of width w replaces the line by one that is w longer.
         """
         font, p = self.font, self.post
         upem, hmtx = font["head"].unitsPerEm, font["hmtx"].metrics
         thick, lap, step = round(upem * 0.065), round(upem * 0.02), upem / 50
         bottom = max(round(upem * -0.33), font["hhea"].descent)
-        longest = round(LONGEST_LINE * upem / step)
+        # Windows cannot measure glyphs of an OTF font that are wider than 6 em
+        longest = round((LONGEST_LINE if "glyf" in font else 6) * upem / step)
         gdef = font["GDEF"].table if "GDEF" in font else None
         classes = getattr(gdef, "GlyphClassDef", None)
         classes = classes.classDefs if classes else {}
@@ -853,6 +880,25 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
                 self.layers[line[c][w]] = [(self.glyph(f"ap.w{w}", rect), c)]
         lines = {g for row in line.values() for g in row}
 
+        only = set(self.markers)  # if several rules marked the word, one line is enough
+        hide = p.single(dict.fromkeys(only, self.ws0))
+        p.add(6, [p.context([only | {self.ws0}], [only], [], [(0, hide)])], self.view({*only, self.ws0}), feature=True)
+        subtables, right = [], {c: {} for c in used}
+        for w, glyphs in by_width(body):
+            rect = (-lap, bottom, round(w * step) + lap, bottom + thick)
+            wide = self.glyph(f"ms.side.{w}")
+            subtables.append(p.context([glyphs, only], [{self.side}], [], [(0, p.single({self.side: wide}))]))
+            for c in used:
+                right[c][wide] = self.glyph(f"bar.{c}.{w}.first", rect)
+                self.layers[right[c][wide]] = [(self.glyph(f"ap.f{w}", rect), c)]
+        p.add(6, subtables, self.see_markers, feature=True)
+        subtables = [
+            p.context([{m for m, x in self.markers.items() if x == c}], [set(row)], [], [(0, p.single(row))])
+            for c, row in right.items()
+            if c in self.markers.values()
+        ]
+        p.add(6, subtables, self.see_markers, feature=True)
+
         first, rest = [], []
         markers = self.markers | ({self.spot: SPACING} if self.spot else {})
         for w, glyphs in by_width(self.space | self.gs("،؛؟!.:?,;")) if self.spot else ():
@@ -863,12 +909,13 @@ class Compiler(DictionaryRules, BookRules, Lexicon):
             if w:
                 put = p.single({row[i]: row[i + w] for row in line.values() for i in range(longest + 1 - w)})
                 rest.append((glyphs, put))
-        p.add(6, first, self.see_markers, feature=True)
+        see = self.view({*markers, *lines})  # not `side`, which stands between them and the next letter
+        p.add(6, first, see, feature=True)
         p.multiple({g: [] for g in markers}, feature=True)
         for n in range(1, MOST_LETTERS):
             before = [set(body)] * n
             subtables = [p.context([], [lines], [*before, glyphs], [(0, put)]) for glyphs, put in rest]
-            p.add(6, subtables, self.see_markers, feature=True)
+            p.add(6, subtables, see, feature=True)
 
     # -- writing the tables
 

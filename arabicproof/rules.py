@@ -15,12 +15,14 @@ from dataclasses import dataclass
 # Underline colours = CPAL slots
 SPELLING, SPACING, GRAMMAR, TASHKEEL = "spelling", "spacing", "grammar", "tashkeel"
 BOOK = "book"  # text that differs from the book it quotes
+UNKNOWN = "unknown"  # a word that no dictionary has
 COLORS = {
     SPELLING: (0xE5, 0x48, 0x4D),
     SPACING: (0xF5, 0x9E, 0x0B),
     GRAMMAR: (0x3B, 0x82, 0xF6),
     TASHKEEL: (0x8B, 0x5C, 0xF6),
     BOOK: (0xDB, 0x27, 0x77),
+    UNKNOWN: (0x9A, 0xA1, 0xAD),
 }
 
 # Classes decided by the first letters alone, for words in no list

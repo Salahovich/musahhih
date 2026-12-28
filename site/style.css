@@ -40,6 +40,7 @@
   --grammar: #3b82f6;
   --tashkeel: #8b5cf6;
   --book: #db2777;
+  --unknown: #9aa1ad;
   --smart: "Smart 1";
   --edge: clamp(20px, 5vw, 80px);
 }

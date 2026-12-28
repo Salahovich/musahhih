@@ -39,6 +39,7 @@ from fontTools.varLib import instancer
 
 from .books import BookRules
 from .dictionary import DictionaryRules
+from .lexicon import Lexicon
 from .rules import BOOK, CASE, COLORS, INWORD, SPACING, SPELLING, STARTS, SYNTAX, TASHKEEL, W
 from .words import CLOSED, MISSPELLED
 
@@ -54,6 +55,8 @@ LETTERS = "ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهو�
 
 IGNORE_BASES, IGNORE_LIGS, IGNORE_MARKS, USE_MARK_SET = 0x0002, 0x0004, 0x0008, 0x0010
 KINDS = ("arabic", "quran", "hadith")  # the fonts this tool makes
+NO_DICTIONARY = "no dictionary"  # option of the Arabic font: no gray lines, half the size
+MOST_GLYPHS = 65_535
 BUCKET = 100  # rules one anchor state may hold before it is split
 MAX_SUBTABLE = 40_000  # bytes, safely under the 64K offset limit
 LONGEST_LINE, MOST_LETTERS = 8, 14  # how far an underline reaches, in em and in letters
@@ -276,7 +279,7 @@ class States:
 # ------------------------------------------------------------------------ the compiler
 
 
-class Compiler(DictionaryRules, BookRules):
+class Compiler(DictionaryRules, BookRules, Lexicon):
     def __init__(self, font: TTFont, kind="arabic", options=()):
         assert kind in KINDS
         self.font, self.kind, self.options = font, kind, options
@@ -400,6 +403,8 @@ class Compiler(DictionaryRules, BookRules):
             self.inside_words()
         self.collect({"spelling-ending": (self.bad_end, SPELLING)}, TASHKEEL)
         self.spacing()
+        if NO_DICTIONARY not in self.options:
+            self.unknown_words()
 
     def run_book(self):
         """Everything typed must be the text of one book."""
@@ -994,7 +999,7 @@ class Compiler(DictionaryRules, BookRules):
     def install_glyphs(self):
         font = self.font
         order = [*self.base_order, *self.new]
-        if len(order) > 65535:
+        if len(order) > MOST_GLYPHS:
             raise FontError("the font has too many glyphs to add the rules")
         cff = font["CFF "].cff.topDictIndex[0] if "glyf" not in font else None
         hmtx = font["hmtx"].metrics
@@ -1113,7 +1118,8 @@ def convert(font: TTFont, axes=None, kind="arabic", options=()) -> Compiler:
     """
     Add the checker for one of KINDS to `font` in place. A variable font is frozen first, at its
     default style or at `axes` ({"wght": 700}), because underlines have fixed widths.
-    For hadith, `options` can hold a list of books; see books.HADITH_BOOKS.
+    For hadith, `options` can hold a list of books; see books.HADITH_BOOKS. For the Arabic font
+    it can hold NO_DICTIONARY.
     """
     if "fvar" in font:
         place = {a.axisTag: a.defaultValue for a in font["fvar"].axes} | (axes or {})

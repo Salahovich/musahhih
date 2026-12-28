@@ -10,7 +10,7 @@ from fontTools.ttLib import TTFont, TTLibError
 
 from .books import HADITH_BOOKS
 from .check import load, room
-from .compiler import FontError, convert
+from .compiler import NO_DICTIONARY, FontError, convert
 
 # Every converted font contains data from these sources, and their licences ask for credit
 WIKIPEDIA = "word statistics from Arabic Wikipedia (https://ar.wikipedia.org), CC BY-SA"
@@ -20,7 +20,7 @@ CAMEL = (
     "University Abu Dhabi, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
 )
 HADITH = "the hadith books of hadith-api (https://github.com/fawazahmed0/hadith-api), public domain"
-SOURCES = {"arabic": (CAMEL, TANZIL, WIKIPEDIA), "quran": (TANZIL,), "hadith": (HADITH,)}
+SOURCES = {"arabic": (CAMEL, TANZIL, HADITH, WIKIPEDIA), "quran": (TANZIL,), "hadith": (HADITH,)}
 
 
 # Ordinary sentences to see if Word has room for the font, see check.room
@@ -77,6 +77,11 @@ def main(kind, about):
             "--books", nargs="+", choices=HADITH_BOOKS, metavar="BOOK",
             help=f"only these books (default: all): {', '.join(HADITH_BOOKS)}",
         )  # fmt: skip
+    if kind == "arabic":
+        ap.add_argument(
+            "--no-dictionary", action="store_true",
+            help="no gray lines under unknown words; the font is half as big",
+        )  # fmt: skip
     args = ap.parse_args()
     started = time.perf_counter()
     try:
@@ -88,7 +93,12 @@ def main(kind, about):
             print(f"Variable font: frozen at {f'weight {args.weight}' if axes else 'its default style'}.")
         if font["OS/2"].fsType & 0x0002:
             print("Warning: this font is marked as restricted. Check its licence before sharing.")
-        compiler = convert(font, axes, kind, (args.books,) if kind == "hadith" else ())
+        options = ()
+        if kind == "hadith":
+            options = (args.books,)
+        elif kind == "arabic" and args.no_dictionary:
+            options = (NO_DICTIONARY,)
+        compiler = convert(font, axes, kind, options)
     except (FontError, TTLibError, OSError) as e:
         print(f"Cannot convert {args.font.name}: {e}")
         return 1
@@ -108,6 +118,8 @@ def main(kind, about):
         print(f"{path}  {path.stat().st_size / 1024:,.0f} KB")
     if not compiler.can_vowel:
         print("Note: this font lacks some tashkeel signs, so tashkeel rules were left out.")
+    if kind == "arabic" and not options and not compiler.has_lexicon:
+        print("Note: this font has too many glyphs of its own, so unknown words get no gray line.")
     if not fits:
         print("Warning: Microsoft Word may hide whole paragraphs in this font. PowerPoint, Excel and browsers do not.")
     print(f'"{family}": +{len(compiler.new):,} glyphs, {time.perf_counter() - started:.1f}s')

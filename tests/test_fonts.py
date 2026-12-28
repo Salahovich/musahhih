@@ -35,13 +35,20 @@ CORRECT = [
     "السعر 1,250.50 دولار (تقريباً) — أي ٣٤٪ من الراتب: لا أكثر.",
     "كلمة English وسط الجملة، و﴿قل هو الله أحد﴾ آية.",
     "ـــ تطويـــل ـــ لله الحمد، والله أكبر: صلى الله عليه وسلم.",
+    "وجد الولد وقتا، ففتح كتابه وقرأ عن فلسطين وباريس وسيكتبونها غدا.",
+    "أ ب و ف، و(ثم) وَصَلَ فَرِيقُنَا.",
+    "زرت مدينة پاريس في الصيف.",
 ]
 WRONG = [
     "ذهبت الي المدرسه و كتبت الدرس ، ثم  عدت .",
     "انا احب اللغه العربيه,لاكن لم يكون هذا المدرسة قريبة من بيتى",
     "لا إله إلا الله، في المسلمون الى الله",
+    "النواصل بين الناس مهم",
+    "وَالنَّوَاصِلُ والقوانيين وفالمدرسةة",
 ]
 
+
+UNKNOWN_WORDS = [("unknown", *x.split()) for x in ("النواصل التواصل", "القوانيين القوانين", "وفهمتةا وفهمتها")]
 
 # Many mistakes or many short words
 CROWDED = [
@@ -87,6 +94,8 @@ def check(path, kind):
         return [(g + c.shift * (g > 0), *rest) for g, *rest in shape(before, text)]
 
     correct = [x for _, _, x in QUOTED[kind]] if kind in QUOTED else CORRECT
+    if ord("پ") not in c.compiler.cmap:  # not every Arabic font has the Persian letters
+        correct = [x for x in correct if "پ" not in x]
     for text in [*correct, *BOOK_TEXT.get(kind, quran)(40, c.compiler.cmap)]:
         if original(text) != shape(c.font, text):
             problems.append(f"drawn differently: {text[:60]} {c.hits(text)[:3]}")
@@ -117,6 +126,8 @@ def check(path, kind):
         examples = [(r.name, r.example, r.fixed) for r in SYNTAX]
         if c.compiler.can_vowel:
             examples += [(r.name, r.example, r.fixed) for r in CASE] + INWORD + VOWELS
+        if c.compiler.has_lexicon:
+            examples += UNKNOWN_WORDS
     vowelled = BOOK_TEXT.get(kind, quran)(40, c.compiler.cmap)
     plain = [re.sub("[\u064b-\u0652\u0670\u06d6-\u06ed]", "", t) for t in vowelled]
     for text in [*correct, *wrong, *vowelled, *plain, *(" ".join([w] * 3) for w in wrong), *CROWDED]:

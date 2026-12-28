@@ -49,6 +49,7 @@ can be ttf, otf, ttc, woff or woff2. The programs have the same options:
 | `--name "My Font"` | name of the new font |
 | `--weight 700` | weight to take from a variable font (the result is one fixed weight) |
 | `--index 1` | which font of a `.ttc` collection |
+| `--no-dictionary` | Arabic only: no gray lines under unknown words; the font is half as big |
 | `--books bukhari muslim` | hadith only: use these books instead of all seven |
 
 The fonts in `fonts/` are only samples for tests and for `demo/index.html`, a plain test page that shows
@@ -99,13 +100,34 @@ check both in every font.
 
 No neural network runs inside the font. What was learned becomes plain rules.
 
-### 4. Keeping only rules that are right
+### 4. A whole dictionary inside the font
+
+Rules find the mistakes people often make. They cannot find a slip of the finger such as `النواصل` for `التواصل`.
+For that the font has to know every Arabic word.
+
+* **The words** come from Camel Morph MSA. It knows 9,334 verbs, 19,994 nouns and 7,206 adjectives; with their
+  beginnings and endings (`و`, `ال`, `ـها`, `ـون`) they make about 195 million written forms. We keep every stem that
+  occurs in Wikipedia (30,538) and add 24,001 names and new words that Wikipedia uses often. Small
+  dictionaries do not work: one with 10,000 stems underlined `جهنم`.
+* **The squeeze** (`tools/train_words.py`). Nobody can put so many words in a font, but they share their
+  beginnings and their endings. So the words become a small machine that reads one letter at a time and only
+  remembers what may still follow. It has 64,394 states.
+* **The room** (`arabicproof/lexicon.py`). Each state is an invisible shape, and a font can hold only 65,535 shapes.
+  The machine for the second letter never meets the one for the fifth, so they use the same shapes again. That
+  takes 30,414.
+* **The gray line.** If the machine gets stuck, the word is in no dictionary. The line is gray, because this means
+  "I do not know this word", not "this word is wrong". It may be a foreign name.
+* **Typos are in the lists too.** Names were counted in Wikipedia, and some of them were only misspelled
+  words. A name that looks like a far more common word with one letter missing or two letters swapped was
+  taken out.
+
+### 5. Keeping only rules that are right
 
 A line under a correct word is worse than a missed mistake. Every rule was run on real texts that linguists
 had corrected, and on Wikipedia, and its lines were read. Rules that were often wrong were left out, also
 important ones such as the agreement of verb and subject. [The list is below](#grammar-rules).
 
-### 5. Quran and hadith: a different problem
+### 6. Quran and hadith: a different problem
 
 There the question is not "is this good Arabic?" but "is this the text?". So these are programs of their own
 (`arabicproof/books.py`):
@@ -114,7 +136,7 @@ There the question is not "is this good Arabic?" but "is this the text?". So the
 2. The font knows which word may follow which, and which three words stand together somewhere in the book.
 3. The first word that breaks this gets the line.
 
-### 6. Surprises on the way
+### 7. Surprises on the way
 
 * **Word hides a whole paragraph** when a font makes more than twice as many shapes as there are letters. The
   anchors did that. The rules were rewritten to change shapes instead of adding them.
@@ -125,7 +147,7 @@ There the question is not "is this good Arabic?" but "is this the text?". So the
 * **Licences.** An earlier version had learned from GPL texts. We trained again with sources that may be
   shared. Texts with stricter licences are used only to measure.
 
-### 7. The website and the film
+### 8. The website and the film
 
 * `site/` is three plain files and the converted fonts. The page draws no line itself. Its script only changes
   the text and the font.
@@ -144,6 +166,7 @@ The code was written together with an AI, Claude. It also judged many of the tes
     python tools/train.py               learn spelling
     python tools/train_vowels.py        learn vowels
     python tools/extract_hadith.py      make the hadith text
+    python tools/train_words.py         make the dictionary
     python tests/test_fonts.py          check the fonts
     python tools/score.py               measure
     python tools/build_site.py          make the fonts of the website
@@ -158,6 +181,7 @@ You do not need this to convert a font: the results are in `data/`.
 | orange | spacing | `و كتبت`، `كيف ؟`، لايوجد |
 | blue | grammar | في المسلمون، لم يكون، هذا المدرسة، خمسة سنوات |
 | violet | tashkeel | في البيتُ، الكتابٌ، الشَمس، مِدرَسَةٌ |
+| gray | word in no dictionary: a typing mistake, or a rare name | النواصل، القوانيين، الكتتاب |
 | pink | not the text of the book (Quran and hadith fonts) | قل هو الله واحد |
 
 ### Grammar rules
@@ -279,11 +303,14 @@ Install the font first (right click, Install), then choose it by its name.
 Measured on the real font with `tools/score.py`, on test texts not used for training
 (about 100,000 words written by people and corrected by linguists: QALB 2014, QALB 2015, ZAEBUC).
 
-| | Result |
-|---|---|
-| Underlined words that really are mistakes | 98.6% to 99.9% |
-| Mistakes that get underlined | 64% to 68% |
-| False alarms in the whole Quran (82,375 words) | 0 |
+| | Arabic font | with `--no-dictionary` |
+|---|---|---|
+| Underlined words that really are mistakes | 96.2% to 99.3% | 98.6% to 99.9% |
+| Mistakes that get underlined | 75% to 81% | 64% to 68% |
+| False alarms in the whole Quran (82,375 words) | 0 | 0 |
+
+The gray line alone is right in 85% to 95% of cases. In correct newspaper text it stands under 8 or 9 of 1,000 words,
+mostly foreign names, and in classical books under 8 of 1,000.
 
 The book fonts are measured with `tools/score_books.py`, by planting one mistake in a correct passage:
 
@@ -317,7 +344,7 @@ Vowels in the Arabic font are measured with `tools/score_tashkeel.py`:
 
 Read these with care:
 
-* Almost all of those hits are spelling and spacing. Grammar rules fired only about 100 times in
+* Almost all of those hits are spelling, spacing and unknown words. Grammar rules fired only about 100 times in
   the test texts and about 950 times in the training texts, so their precision is less certain. Of those 950,
   the annotators had corrected 78%. The AI judged nearly all the others to be real mistakes too (see below).
 * The newer grammar rules (dual, dropped ن, hamza before a pronoun, relative pronouns, numbers 11 to 99, words
@@ -334,7 +361,7 @@ Read these with care:
   39,000 common words are known; other words are left alone.
 * The false alarms on vowels of ordinary words were looked at while tuning, so those numbers are
   slightly optimistic too.
-* Old classical books get about 2 false alarms per 1,000 words, not counting spacing.
+* Old classical books get about 2 false alarms per 1,000 words, not counting spacing and gray lines.
 * Newspapers that skip hamzas on purpose (`الى`, `ان`) get many red lines.
 
 ## What it cannot do
@@ -342,6 +369,8 @@ Read these with care:
 * It underlines; it does not correct or explain.
 * It sees letters and neighbouring words, not meaning. It cannot find the subject of a long sentence,
   so no underline does not mean no mistake.
+* A mistake that makes another real word gets no gray line: `علي` for `على`.
+* The dictionary does not check that a beginning and an ending go together, so a few impossible words pass.
 * Old poetry may put tanween on words that take none (`مدارسٍ`). The font underlines it.
 * `من المهندسون؟` (who are the engineers?) is flagged, because من also means "from".
 
@@ -352,8 +381,10 @@ Read these with care:
 `--arabic`, `--quran` or `--hadith` tests only some, so they can run side by side. Results on 18 free fonts:
 
 * Arabic program: 17 pass both tests. Noto Nastaliq Urdu has too little room in Word (see above).
-* Quran and hadith programs: 14 pass everything. All 18 were tested before the newest grammar rules, which these
-  programs do not use; after them only IBM Plex Sans Arabic was tested again.
+* Quran and hadith programs: 14 pass everything. All 18 were tested before the newest grammar rules and the
+  dictionary, which these programs do not use; after them only IBM Plex Sans Arabic was tested again.
+* All 18 have room for the dictionary. A font with more than about 10,000 shapes of its own does not; the program
+  says so and leaves the gray line out.
 * Noto Naskh Arabic: rules work, but there is little room in Word.
 * Aref Ruqaa: works, but the line under a few words is up to a third too long.
 * Scheherazade New: works, but in Windows the line under a few words has a slightly different length.
@@ -363,11 +394,11 @@ with an older version of the programs, not with this one.
 
 | | Arabic | Quran | Hadith |
 |---|---|---|---|
-| ttf grows by | 3.3 to 3.9 MB | 2.7 to 3.4 MB | 10.5 to 11.5 MB |
-| sample woff2 | 0.8 to 0.9 MB | 0.9 to 1.0 MB | 2.7 to 2.9 MB |
+| ttf grows by | 7.6 to 8.6 MB, 3.8 without the dictionary | 2.7 to 3.4 MB | 10.5 to 11.5 MB |
+| sample woff2 | 2.0 MB | 0.9 to 1.0 MB | 2.7 to 2.9 MB |
 | time to convert | under 1 minute | under 1 minute | 2 to 5 minutes |
-| time per word without vowels (1 to 3 µs before) | 10 to 20 µs | 10 to 14 µs | 42 to 54 µs |
-| time per word with vowels (2 to 6 µs before) | 24 to 36 µs | 24 to 29 µs | 58 to 74 µs |
+| time per word without vowels (1 to 3 µs before) | 42 µs, 14 without the dictionary | 10 to 14 µs | 42 to 54 µs |
+| time per word with vowels (2 to 6 µs before) | 60 µs, 32 without the dictionary | 24 to 29 µs | 58 to 74 µs |
 
 In browsers, rendering was checked in Edge on Windows. The colors need support for COLR fonts.
 
@@ -385,6 +416,8 @@ In browsers, rendering was checked in Edge on Windows. The colors need support f
   (name 10, "description"). Please keep it.
 * Its authors say the Camel Morph word list was started from an older one, CALIMA Star / SAMA, and then
   corrected by hand. They publish the result under CC BY 4.0, and this project relies on that.
+* `data/words.txt` is made from Camel Morph MSA (CC BY 4.0), words and names counted in Arabic Wikipedia (CC BY-SA), the
+  Quran and the hadith books, and is shared under CC BY-SA 4.0.
 * `data/quran_full.json` is the Quran text of [Tanzil](https://tanzil.net) (CC BY 3.0). It must stay unchanged
   and name its source if you share it.
 * `data/hadith/` is taken from hadith-api (public domain) by `tools/extract_hadith.py`.
@@ -403,6 +436,7 @@ In browsers, rendering was checked in Edge on Windows. The colors need support f
     arabicproof/rules.py      the grammar and tashkeel rules, with an example for each
     arabicproof/words.py      closed word lists (prepositions, إنّ, كان, ...)
     arabicproof/dictionary.py wrong vowels inside words
+    arabicproof/lexicon.py    words that are in no dictionary
     arabicproof/books.py      text that has to be a book: Quran, hadith
     arabicproof/compiler.py   turns rules into GSUB
     tools/fetch_corpora.py    1. download the texts
@@ -411,6 +445,7 @@ In browsers, rendering was checked in Edge on Windows. The colors need support f
     tools/morphology.py       reads the Camel Morph database
     tools/train_vowels.py     4. learn data/vowels.json
     tools/extract_hadith.py   4. make data/hadith/
+    tools/train_words.py      4. learn data/words.txt, the dictionary
     tools/try_rules.py        shows what a rule underlines in ordinary text, to judge it by eye
     tools/score.py            5. measure precision and recall per rule
     tools/score_books.py      6. measure the Quran and hadith fonts

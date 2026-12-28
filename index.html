@@ -53,6 +53,7 @@
           <li><button type="button" style="--c: var(--spacing)" data-texts="كيف حالك ؟|و كتبت الدرس|لايوجد وقت|قرأت الكتاب ،ثم نمت" aria-pressed="false"><span data-in="ar">مسافات</span><span data-in="en">Spacing</span></button></li>
           <li><button type="button" style="--c: var(--grammar)" data-texts="هذا المدرسة في المدينتان|لم يذهبون مع مهندسين الشركة|بعد خمسة سنوات ما زال مهم|إن المهندسون لم يأتي أحد منهم" aria-pressed="false"><span data-in="ar">نحو</span><span data-in="en">Grammar</span></button></li>
           <li><button type="button" style="--c: var(--tashkeel)" data-texts="في البيتُ كتابٌ|الشَمس في السماءُ|مِدرَسَةٌ كبيرة|في مدارسٍ كثيرة" aria-pressed="false"><span data-in="ar">تشكيل</span><span data-in="en">Vowel marks</span></button></li>
+          <li><button type="button" style="--c: var(--unknown)" data-texts="النواصل بين الناس|هذه القوانيين جديدة|قرأت الكتتاب كله|وصلت الرسسالة اليوم" aria-pressed="false"><span data-in="ar">كلمة لا يعرفها</span><span data-in="en">Unknown word</span></button></li>
           </ul>
         </div>
         <label class="tool"><span class="quiet"><span data-in="ar">الحجم</span><span data-in="en">Size</span></span><input id="size" type="range" min="16" max="100" value="100"></label>
@@ -122,6 +123,7 @@
         <li><button type="button" style="--c: var(--tashkeel)" data-wrong="في البيتُ" data-right="في البيتِ" data-ar="الاسم بعد حرف الجر مجرور، وعلامته هنا الكسرة." data-en="The noun after a preposition ends in a kasra."><span data-in="ar">حركة المجرور</span><span data-in="en">Vowel after a preposition</span></button></li>
         <li><button type="button" style="--c: var(--tashkeel)" data-wrong="في مدارسٍ كثيرة" data-right="في مدارسَ كثيرة" data-ar="«مدارس» ممنوعة من الصرف: لا تُنوّن، وتُجرّ بالفتحة." data-en="مدارس takes no tanween, and here it ends in a fatha."><span data-in="ar">الممنوع من الصرف</span><span data-in="en">Word without tanween</span></button></li>
         <li><button type="button" style="--c: var(--tashkeel)" data-wrong="مِدرَسَةٌ" data-right="مَدرَسَةٌ" data-ar="ميم «مدرسة» مفتوحة." data-en="The م of مدرسة has a fatha."><span data-in="ar">حركة داخل الكلمة</span><span data-in="en">Vowel inside a word</span></button></li>
+        <li><button type="button" style="--c: var(--unknown)" data-wrong="النواصل بين الناس" data-right="التواصل بين الناس" data-ar="الخط الرمادي معناه: هذه الكلمة ليست في المعجم. قد تكون خطأ كتابة، وقد تكون اسمًا أجنبيًا صحيحًا." data-en="A gray line means the word is not in the dictionary. It may be a typing mistake, or a foreign name that is fine."><span data-in="ar">كلمة ليست في المعجم</span><span data-in="en">Word not in the dictionary</span></button></li>
       </ul>
     </div>
   </section>
@@ -130,7 +132,7 @@
     <h2><span data-in="ar">جرّبه في Word الآن</span><span data-in="en">Try it in Word now</span></h2>
     <p data-in="ar">نزّل خطًا، افتحه واضغط «تثبيت»، ثم اختره من قائمة الخطوط. جرّبناه في Word وPowerPoint وExcel على ويندوز.</p><p data-in="en">Download a font, open it and press Install, then pick it from the font list. Tested in Word, PowerPoint and Excel on Windows.</p>
     <ul class="get">
-      <li><a href="fonts/musahhih.ttf" download><span data-in="ar">خط العربية</span><span data-in="en">Arabic font</span><small dir="ltr">Musahhih.ttf, 4 MB</small></a></li>
+      <li><a href="fonts/musahhih.ttf" download><span data-in="ar">خط العربية</span><span data-in="en">Arabic font</span><small dir="ltr">Musahhih.ttf, 8 MB</small></a></li>
       <li><a href="fonts/musahhih-quran.ttf" download><span data-in="ar">خط القرآن</span><span data-in="en">Quran font</span><small dir="ltr">Musahhih Quran.ttf, 4 MB</small></a></li>
       <li><a href="fonts/musahhih-hadith.ttf" download><span data-in="ar">خط الحديث</span><span data-in="en">Hadith font</span><small dir="ltr">Musahhih Hadith.ttf, 12 MB</small></a></li>
     </ul>
@@ -149,7 +151,7 @@
   <section>
     <h2><span data-in="ar">ما الذي لا يراه؟</span><span data-in="en">What it misses</span></h2>
     <div class="facts">
-      <div><h3><span data-in="ar">يجد نحو ثلثي الأخطاء</span><span data-in="en">It finds about two mistakes in three</span></h3><p data-in="ar">في نصوص اختبار صحّحها لغويون كان أكثر من 98% من الخطوط في مكانه. لكن نحو ثلث الأخطاء بقي بلا خط.</p><p data-in="en">In test texts corrected by linguists, more than 98% of its lines were right. About a third of the mistakes got no line.</p></div>
+      <div><h3><span data-in="ar">يجد نحو ثلاثة أرباع الأخطاء</span><span data-in="en">It finds about three mistakes in four</span></h3><p data-in="ar">في نصوص اختبار صحّحها لغويون كان بين 96% و99% من الخطوط في مكانه، وبقي نحو ربع الأخطاء بلا خط. الخط الرمادي أقل يقينًا: يظهر أحيانًا تحت اسم أجنبي صحيح.</p><p data-in="en">In test texts corrected by linguists, 96% to 99% of its lines were right, and about a quarter of the mistakes got no line. The gray line is less certain: it can stand under a foreign name that is fine.</p></div>
       <div><h3><span data-in="ar">يرى الكلمات المتجاورة لا المعنى</span><span data-in="en">It sees neighboring words, not meaning</span></h3><p data-in="ar">لا يعرف الفاعل من المفعول، فجملة «ذهبَ الولدَ» تمر بلا خط.</p><p data-in="en">It cannot tell a subject from an object, so ذهبَ الولدَ gets no line.</p></div>
       <div><h3><span data-in="ar">يشير إلى الخطأ ولا يصحّحه</span><span data-in="en">It points, it does not correct</span></h3><p data-in="ar">أنت من يقرّر الصواب. وغياب الخط لا يعني أن الجملة سليمة.</p><p data-in="en">You decide what is right. No line does not mean the sentence is correct.</p></div>
       <div><h3><span data-in="ar">للفصحى وحدها</span><span data-in="en">Standard Arabic only</span></h3><p data-in="ar">لا يعرف اللهجات. ولم نجرّبه بعد على ماك والهاتف وفايرفوكس وسفاري.</p><p data-in="en">It does not know dialects. It has not been tested yet on Mac, phones, Firefox or Safari.</p></div>

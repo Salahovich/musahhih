@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site/fonts"
@@ -46,11 +47,11 @@ def web(source, target):
 
 
 def tile(source, target):
-    """A tiny font with only the word on the button, without the rules."""
-    font = TTFont(source)
-    for tag in ("COLR", "CPAL"):
-        if tag in font:
-            del font[tag]
+    """A tiny font with only the word on the button, cut from the original font, which has no rules."""
+    font = TTFont(ROOT / source)
+    if "fvar" in font:
+        place = {axis.axisTag: 400 if axis.axisTag == "wght" else None for axis in font["fvar"].axes}
+        instancer.instantiateVariableFont(font, place, inplace=True)
     options = subset.Options(flavor="woff2", layout_features=LAYOUT)
     options.name_IDs = [0, 13, 14]  # copyright and licence
     tool = subset.Subsetter(options)
@@ -70,7 +71,9 @@ def make(item):
         if not file.startswith("musahhih"):  # only these can be downloaded
             ttf.unlink()
     if program == "arabic":
-        tile(woff2, OUT / f"tile-{1 if file == 'musahhih' else file.split('-')[1]}.woff2")
+        target = OUT / f"tile-{1 if file == 'musahhih' else file.split('-')[1]}.woff2"
+        tile(source, target)
+        assert target.stat().st_size < 20_000, f"{target.name} is not tiny"  # the page loads all of them at once
     print(file, woff2.stat().st_size // 1024, "KB", flush=True)
 
 

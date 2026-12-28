@@ -28,10 +28,13 @@ MARKS = VOWELS + SH
 SUN = set("تثدذرزسشصضطظلن")
 ANY = "*"
 
-COMMON = 40000  # words taken from Wikipedia, by frequency
-SEEN = 20  # or this many times in vowelized books
+COMMON = 30  # words that Wikipedia has this often are looked up
+SEEN = 10  # or that vowelized books have this often
+TRUSTED = 20  # a word that the database lacks has to be in the books this often
+SMALL = ("prep", "conj", "part", "pron", "adv")  # words such as في, من and هو
+SETTLED = 200  # so many of them are in the books that the books have all their vowels
 SHARE = 0.002  # a vowelization rarer than this is a typo in the book
-MISSING = "يَأْمُلُ تَأْمُلُ نَأْمُلُ آمُلُ".split()  # correct, but not in the database
+MISSING = "يَأْمُلُ تَأْمُلُ نَأْمُلُ آمُلُ كَمًّا أُبَيٌّ أُبَيَّ".split()  # correct, but not in the database
 ATTESTED = 50  # a word seen this often in books is no command if they never have it
 
 
@@ -89,11 +92,11 @@ def limits(word, seen, forms, sure=()):
                  {vowel: vowels allowed on the next letter} where that is stricter)
     """
     readings = Counter()
-    for form, start, end, _ in forms:
+    for form, start, end, kind in forms:
         cells = letters(form)
         known = explicit(cells)
         readings[tuple(known)] = 1
-        if end > start:
+        if end > start and not kind.startswith("verb"):
             for change in derived(cells, start, end):
                 readings[tuple((change.get(j, v), s) for j, (v, s) in enumerate(known))] = 1
     total = sum(seen.values())
@@ -158,7 +161,7 @@ def main():
                 seen[re.sub(f"[{MARKS}]", "", w)][w] += 1
     with open(ROOT / "corpora/cache/wiki_counts.pkl", "rb") as fh:
         uni = pickle.load(fh)["uni"]
-    common = [w for w, _ in uni.most_common(COMMON) if re.fullmatch("[ء-ي]+", w)]
+    common = [w for w, n in uni.items() if n >= COMMON and re.fullmatch("[ء-ي]+", w)]
     vocabulary = {*common, *(w for w, c in seen.items() if sum(c.values()) >= SEEN)}
 
     certain = defaultdict(set)
@@ -170,7 +173,7 @@ def main():
 
     db = Morphology()
     profiles = defaultdict(list)
-    for w in sorted(w for w in vocabulary if 2 <= len(w) <= 12):
+    for w in sorted(w for w in vocabulary if 2 <= len(w) <= 14):
         # على typed as علي looks the same in many books, so the font reads them as one word
         spellings = [w]
         if w[-1] == "ي" and w[:-1] + "ى" not in vocabulary:
@@ -178,9 +181,11 @@ def main():
         forms = {k: v for s in spellings for k, v in db.vowelizations(s).items()}
         books = sum((seen.get(s, Counter()) for s in spellings), Counter())
         sightings = sum(books.values())
-        if sightings < SEEN and all(forms.values()) or "ميرك" in w:
+        if sightings < TRUSTED and all(forms.values()) or "ميرك" in w:
             continue  # unknown, or a foreign name with no fixed vowels
-        if sightings >= ATTESTED:
+        if sightings >= SETTLED and any(k[3].startswith(SMALL) for k in forms):
+            forms = {}  # the database also has rare names and commands: فَي, مُنَّ
+        elif sightings >= ATTESTED:
             forms = {k: v for k, v in forms.items() if k[3] != "verbc"}
         sure = set().union(*(certain.get(s, ()) for s in spellings))
         profile = write_profile(limits(w, books, forms, sure))

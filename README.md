@@ -95,8 +95,10 @@ check both in every font.
   program makes the ways people mistype it (ة/ه, ى/ي, a lost hamza, a missing space). A form is a mistake
   when it is much rarer than the word it stands for and never occurs in the Quran. The mistakes are then
   shortened to the few letters that tell them apart, so the rules also work for words never seen before.
-* **Vowels** (`tools/train_vowels.py`): for about 39,000 common words we collected every correct vowelization
-  from Camel Morph MSA, the Quran and the hadith books. A vowel that no vowelization has is a mistake.
+* **Vowels** (`tools/train_vowels.py`): for about 94,000 words we collected every correct vowelization
+  from Camel Morph MSA, the Quran and the hadith books. A vowel that no vowelization has is a mistake. Camel Morph
+  also has rare readings of the smallest words, such as a command `مُنَّ` for `من`. For these words, which the books
+  have hundreds of times, only the vowels of the books count. That is how `مُنْ` is found.
 
 No neural network runs inside the font. What was learned becomes plain rules.
 
@@ -342,8 +344,8 @@ Vowels in the Arabic font are measured with `tools/score_tashkeel.py`:
 
 | | Result |
 |---|---|
-| Wrong vowel inside an ordinary word | 59% found (news), 55% (classical books) |
-| False alarms | 0.2 (news) to 1.4 (classical) per 1,000 vowelized words |
+| Wrong vowel inside an ordinary word | 68% found (news), 72% (classical books) |
+| False alarms | 0.3 (news) to 2.2 (classical) per 1,000 vowelized words |
 
 Read these with care:
 
@@ -360,8 +362,8 @@ Read these with care:
   should review it.
 * Case endings are mostly not checked. `tools/score_tashkeel.py` prints 90% to 100%, but only for the exact
   patterns that have a rule (such as `في البيتُ`). `ذهبَ الولدَ` is not found.
-* A vowel that makes another real word is not found: `عَلِمَ` for `عِلْم` is fine by itself. Only about
-  39,000 common words are known; other words are left alone.
+* A vowel that makes another real word is not found: `عَلِمَ` for `عِلْم` is fine by itself. The vowels of
+  about 94,000 words are known; other words are left alone.
 * The false alarms on vowels of ordinary words were looked at while tuning, so those numbers are
   slightly optimistic too.
 * Old classical books get about 2 false alarms per 1,000 words, not counting spacing and gray lines.
@@ -384,8 +386,10 @@ Read these with care:
 `--arabic`, `--quran` or `--hadith` tests only some, so they can run side by side. Results on 18 free fonts:
 
 * Arabic program: 17 pass both tests. Noto Nastaliq Urdu has too little room in Word (see above).
-* Quran and hadith programs: 14 pass everything. All 18 were tested before the newest grammar rules and the
-  dictionary, which these programs do not use; after them only IBM Plex Sans Arabic was tested again.
+* Quran program: 16 pass both tests. Noto Nastaliq Urdu and, on one crowded line, Noto Naskh Arabic have too
+  little room in Word.
+* Hadith program: this version was tested on Amiri, IBM Plex Sans Arabic and Scheherazade New. The other fonts were
+  tested with an older version.
 * All 18 have room for the dictionary. A font with more than about 25,000 shapes of its own does not; the program
   says so and leaves the gray line out.
 * Noto Naskh Arabic: rules work, but there is little room in Word.
@@ -397,8 +401,8 @@ with an older version of the programs, not with this one.
 
 | | Arabic | Quran | Hadith |
 |---|---|---|---|
-| ttf grows by | 7.5 to 8.4 MB, 3.8 without the dictionary | 2.7 to 3.5 MB | 11 to 11.5 MB |
-| sample woff2 | 2.0 MB | 0.9 to 1.0 MB | 2.7 to 2.9 MB |
+| ttf grows by | 9.5 to 10.3 MB, 5.6 without the dictionary | 2.8 to 3.5 MB | 11 to 11.5 MB |
+| sample woff2 | 2.3 to 2.4 MB | 0.9 to 1.0 MB | 2.7 to 2.9 MB |
 | time to convert | under 1 minute | under 1 minute | 2 to 5 minutes |
 | time per word without vowels (1 to 3 µs before) | 42 µs, 14 without the dictionary | 10 to 14 µs | 42 to 54 µs |
 | time per word with vowels (2 to 6 µs before) | 60 µs, 32 without the dictionary | 24 to 29 µs | 58 to 74 µs |
